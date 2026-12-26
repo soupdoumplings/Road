@@ -1,0 +1,179 @@
+"use client";
+import L from "leaflet";
+import { useEffect, useRef } from "react";
+import { coords, kind } from "../algorithms/filters.mjs";
+
+export default function ValleyMap({
+  rows,
+  plan,
+  monday,
+  selected,
+  onPick,
+  replay,
+}) {
+  const host = useRef(null),
+    map = useRef(null),
+    pins = useRef(new Map()),
+    pick = useRef(onPick);
+  useEffect(() => {
+    pick.current = onPick;
+  });
+  useEffect(() => {
+    const m = (map.current = L.map(host.current, {
+      minZoom: 8,
+      zoomSnap: 0.25,
+      maxZoom: 19,
+      scrollWheelZoom: false,
+      attributionControl: false,
+    }));
+    L.control
+      .attribution({ prefix: false })
+      .addAttribution(
+        '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
+      )
+      .addTo(m);
+    m.createPane("offline").style.zIndex = 300;
+    const canvas = L.canvas({ padding: 0.4, pane: "offline" });
+    for (const [key, color, weight] of [
+      ["water", "#95cbdc", 3],
+      ["residential", "#fff", 1.3],
+      ["minor", "#fff", 2],
+      ["major", "#d2cdb3", 4],
+      ["major", "#fff8d4", 2.7],
+    ]) {
+      L.polyline(window.ROAD_BASE_MAP?.[key] || [], {
+        renderer: canvas,
+        pane: "offline",
+        color,
+        weight,
+        interactive: false,
+      }).addTo(m);
+    }
+    for (const [name, lat, lng] of [
+      ["Kathmandu", 27.704, 85.314],
+      ["Patan", 27.668, 85.325],
+      ["Bhaktapur", 27.672, 85.429],
+      ["Kirtipur", 27.678, 85.276],
+      ["Boudha", 27.722, 85.361],
+      ["Tokha", 27.759, 85.328],
+    ]) {
+      L.marker([lat, lng], {
+        icon: L.divIcon({ className: "town", html: name, iconSize: [96, 20] }),
+        keyboard: false,
+        interactive: false,
+        zIndexOffset: -999,
+      }).addTo(m);
+    }
+    m.createPane("streets").style.zIndex = 350;
+    const streets = L.tileLayer(
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      { maxZoom: 19, pane: "streets" },
+    );
+    L.control
+      .layers(null, { "Street tiles (online)": streets }, { collapsed: false })
+      .addTo(m);
+    const watcher = new ResizeObserver(() => m.invalidateSize());
+    watcher.observe(host.current);
+    return () => {
+      watcher.disconnect();
+      m.remove();
+    };
+  }, []);
+  useEffect(() => {
+    const m = map.current,
+      layer = L.layerGroup().addTo(m);
+    pins.current = new Map();
+    if (monday)
+      L.polyline(plan.geometry, {
+        color: "#11694e",
+        weight: 5,
+        interactive: false,
+      }).addTo(layer);
+    rows.forEach((row, i) => {
+      const label = monday ? (i === 5 ? "D" : i + 1) : "";
+      const icon = L.divIcon({
+        className: "pin " + (monday ? "stop" : kind(row)),
+        html: String(label),
+        iconSize: monday ? [30, 30] : [15, 15],
+      });
+      const marker = L.marker(coords(row), {
+        icon,
+        title: row.name,
+        alt: row.name,
+        riseOnHover: true,
+      }).addTo(layer);
+      const content = document.createElement("div");
+      content.textContent = [
+        row.name,
+        row.locality,
+        row.precision === "Area only" ? "Approximate area only" : row.precision,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      marker
+        .bindPopup(content, { autoPan: false })
+        .on("click", () => pick.current(row));
+      pins.current.set(row, marker);
+    });
+    const fit = () =>
+      m.fitBounds(
+        monday
+          ? plan.geometry
+          : (rows.length ? rows : plan.schedule).map(coords),
+        { padding: [35, 35], maxZoom: 15, animate: false },
+      );
+    const reset = new L.Control({ position: "topleft" });
+    reset.onAdd = () => {
+      const button = L.DomUtil.create("button", "fit");
+      button.title = "Fit all pins";
+      button.textContent = "Fit";
+      L.DomEvent.disableClickPropagation(button);
+      button.onclick = fit;
+      return button;
+    };
+    m.on("resize", fit);
+    reset.addTo(m);
+    fit();
+    return () => {
+      m.off("resize", fit);
+      reset.remove();
+      layer.remove();
+    };
+  }, [rows, monday, plan]);
+  useEffect(() => {
+    const m = map.current;
+    if (selected) {
+      m.setView(coords(selected), Math.max(15, m.getZoom()), {
+        animate: false,
+      });
+      pins.current.get(selected)?.openPopup();
+    } else m.closePopup();
+  }, [selected]);
+  useEffect(() => {
+    if (!monday || !replay) return;
+    const m = map.current;
+    m.fitBounds(plan.geometry, { padding: [36, 36], animate: false });
+    const dot = L.circleMarker(plan.geometry[0], {
+      radius: 8,
+      color: "#fff",
+      fillColor: "#ef762b",
+      fillOpacity: 1,
+    }).addTo(m);
+    let frame;
+    const start = performance.now();
+    function tick(now) {
+      const progress = Math.max(0, Math.min(1, (now - start) / 8500));
+      dot.setLatLng(
+        plan.geometry[Math.floor(progress * (plan.geometry.length - 1))],
+      );
+      if (progress < 1) frame = requestAnimationFrame(tick);
+      else dot.remove();
+    }
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      dot.remove();
+    };
+  }, [replay, monday, plan]);
+  return <div className="map" ref={host} />;
+}

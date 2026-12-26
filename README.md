@@ -1,4 +1,31 @@
-# Road | Kathmandu Valley sales routes
+# Road | Next.js dashboard
+
+Open http://127.0.0.1:3015 after starting the local server. The Windows copy in Documents includes a Start Road.cmd launcher for the installed build. For development, use Node 24 and pnpm.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev -H 127.0.0.1 -p 3015
+```
+
+For a production run, stop the development server, run `pnpm build`, then `pnpm start -H 127.0.0.1 -p 3015`. Rebuild after changing the CSV or source code. Run `pnpm test` and `python verify_data.py` to check the importer, solver, dashboard data and historical schedule.
+
+| Folder | Contents |
+| --- | --- |
+| app/ | Next.js App Router pages, React controls and interactive Leaflet map |
+| datasets/ | Original 105-row CSV and separately sourced location notes |
+| algorithms/ | Directory loader, search filters, scheduling algorithm and data tests |
+| osm/ | Shared OpenStreetMap wholesale lookup and export |
+| scripts/ | Copies the required offline map, source CSV and legacy planner assets into public/ |
+
+**Businesses** shows all 105 records. The download preserves the uploaded CSV. There are 103 supplied coordinate pairs. [Prathana Traders](https://www.prathanatraders.online/) embeds a map at 27.695, 85.334. [A to Z Center](https://www.atozcentre.com/) lists Thamel. The orange marker uses [Thamel Chowk](https://mapcarta.com/N5599095623) as an area reference only. Verify both entrances before scheduling. The offline streets cover central Kathmandu. Enable Street tiles for wider online coverage.
+
+**Monday route** replays the original five stops from route-data.js. No routes were generated for the new directory. The saved matrix covers only the original 100 businesses. The saved route does not incorporate search results, filters or the two supplemental pins.
+
+**OSM search** retrieves additional candidates on demand. The snapshot and original standalone files remain available for compatibility. **Live planner** opens the existing planner. Shared incident reports require the separate relay described below.
+
+---
+
+## Standalone tools and legacy dashboard
 
 Road helps field teams choose suppliers to visit and plan a return trip around opening hours. Start with the saved Monday route to explore the data offline. Open LeadAtlas to build a new route from a CSV, use device GPS or report a blocked approach.
 

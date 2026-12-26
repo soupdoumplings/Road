@@ -10,3 +10,7 @@ private/
 .env.*
 node_modules/
 .DS_Store
+
+.next/
+public/
+!datasets/kathmandu_distributor_labels.csv
