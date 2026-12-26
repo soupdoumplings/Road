@@ -5,6 +5,7 @@
 <header><b class=logo><i>◈</i> LeadAtlas</b><small>KATHMANDU &nbsp; / &nbsp; FIELD PLANNING &nbsp; • &nbsp; DRAFT</small></header>
 <div class=bar><h1>Plan a sales route</h1><div><button class=alt id=demo>Offline grid</button> <label class=file>Choose CSV<input hidden type=file accept=".csv,text/csv" id=file></label></div></div>
 <div class=bar><div><button id=city>Reload Kathmandu route</button> <button class=alt id=downloadDemo>Download demo CSV</button></div><small>OpenStreetMap · OSRM driving times · sample hours and demand</small></div>
+<div class=bar><div><button id=wholesale>Load Monday wholesale route</button> <a href="wholesale-leads.csv" download>Download wholesale CSV</a></div><small>Published hours · Herald College Kathmandu</small></div>
 <div id=msg role=status></div>
 <small>Choosing a geographic CSV loads OpenStreetMap tiles for that area. Road routing requires separate approval.</small><br><small id=importLog></small><section id=fleet hidden>
 <div class=bar><h2 id=traffic>Shop map</h2><b id=tracking>GPS off</b></div>
@@ -43,6 +44,7 @@
 <div class=pair><label>Start<input id=start type=time value=09:00></label><label>Finish by<input id=end type=time value=13:00></label></div>
 <div class=pair><label>Visit (min)<input id=service type=number value=10></label><label id=speedLabel><span id=unit>Grid units/h</span><input id=speed type=number value=20></label></div>
 <label id=dayPick hidden>Weekday (GPS uses today in Nepal)<select id=weekday><option>Sunday</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option></select></label><label>Planning goal<select id=goal><option value=d>Highest total demand</option><option value=n>Most sites visited</option></select></label>
+<label>Maximum stops (optional)<input id=maxStops type=number min=1 max=500 step=1></label>
 <label><input type=checkbox id=back checked> Return to original start</label>
 <button id=run>Optimise route</button>
 <details><summary>CSV format & assumptions</summary><small>Use id, name, demand, opens, closes and either x,y or latitude,longitude (lat,lon also work). Times use HH:MM on one day. Optional site groups identical listings. Up to 500 rows. All visits are optional. Service must finish by closing. Grid speed and visit length are editable assumptions. For GPS, enter a depot first if the first fix should not be the return point. Use HTTPS or localhost if location is blocked.</small></details>
@@ -120,7 +122,7 @@ function parse(s){
  assert(p.width===null||p.width>0,'Check width_m.')
  let key=o.site||o.id,prev=sites.get(key),sig=JSON.stringify(p)
  if(prev){assert(prev.sig===sig,'Conflicting records at site '+key);duplicates++}
- else sites.set(key,{...p,id:o.id,name:o.name,key,sig})
+ else sites.set(key,{...p,id:o.id,name:o.name,key,sig,address:o.street_address||''})
  }catch(e){throw Error('Record '+(i+1)+' · '+e.message)}})
  assert(sites.size,'No usable shop pins.');return [...sites.values()]
 }
@@ -153,7 +155,7 @@ async function matrix(P,road,rev){
  r.destinations?.forEach((p,k)=>P[j+k].snap=p.distance);r.durations.forEach((line,k)=>{assert(line.length===B.length,'Incomplete matrix.');line.forEach((n,l)=>{assert(n===null||Number.isFinite(n)&&n>=0,'Bad travel time.');M[i+k][j+l]=n===null?Infinity:Math.ceil(n/60)})})
  }return M
 }
-function solve(P,M,t,end,s,back,goal){
+function solve(P,M,t,end,s,back,goal,maxStops=Infinity){
  let ids=P.slice(2).map((_,i)=>i+2)
  function evalRoute(path){
  let at=t,last=0,travel=0,d=0,steps=[]
@@ -166,7 +168,7 @@ function solve(P,M,t,end,s,back,goal){
  function better(a,b){return a&&(!b||a.score>b.score||a.score===b.score&&(a.travel<b.travel||a.travel===b.travel&&a.at<b.at))}
  function greedy(mode){
  let path=[],used=new Set(),at=t,last=0
- while(true){let next,best=Infinity,leave
+ while(path.length<maxStops){let next,best=Infinity,leave
  for(let i of ids){if(used.has(i))continue
  let p=P[i],m=M[last][i],f=Math.max(at+m,p.a)+s
  if(f>p.b||f+(back?M[i][1]:0)>end)continue
@@ -184,7 +186,9 @@ function solve(P,M,t,end,s,back,goal){
  function test(path){budget--;let a=evalRoute(path);if(better(a,best))best=a}
  for(let i=0;i<r.length&&budget>0;i++)for(let j=i+1;j<r.length&&budget>0;j++)test([...r.slice(0,i),...r.slice(i,j+1).reverse(),...r.slice(j+1)])
  for(let x of ids){if(used.has(x)||budget<=0)continue
- for(let i=0;i<=r.length&&budget>0;i++){test([...r.slice(0,i),x,...r.slice(i)]);if(i<r.length&&budget>0)test([...r.slice(0,i),x,...r.slice(i+1)])}}
+ for(let i=0;i<=r.length&&budget>0;i++){
+ if(r.length<maxStops)test([...r.slice(0,i),x,...r.slice(i)])
+ if(i<r.length&&budget>0)test([...r.slice(0,i),x,...r.slice(i+1)])}}
  if(best===old)break}
  return {best,base}
 }
@@ -210,7 +214,7 @@ function render(P,{best:r,base},back,road){
  exportRows=[['order','id','site','name','demand','arrival','service_start','departure','model']]
  let model=road?'OSRM':geo?'direct':'grid';if(geo&&r.path.some(i=>effective(P[i].key)))model+=' + reported delays'
  r.steps.forEach(({i,arr,begin,at},j)=>{let p=P[i],row=$('rows').insertRow()
- for(let v of [j+1,p.name+' · '+p.key,p.unpriced?'—':p.d,clock(arr),clock(begin)+'–'+clock(at)])row.insertCell().textContent=v
+ for(let v of [j+1,[p.name,p.address||p.key].join(' · '),p.unpriced?'—':p.d,clock(arr),clock(begin)+'–'+clock(at)])row.insertCell().textContent=v
  let btn=document.createElement('button');btn.textContent='Done';btn.className='alt';btn.disabled=!check('gps');btn.title='Mark visited during live GPS mode';btn.onclick=()=>{done.add(p.key);plan()};row.insertCell().append(btn)
  exportRows.push([j+1,p.id,p.key,p.name,p.unpriced?'':p.d,clock(arr),clock(begin),clock(at),model])})
  if(back)exportRows.push(['Return','','','Depot','',clock(r.at),'','',model])
@@ -227,6 +231,8 @@ async function plan(){
  if(live&&(!fresh||Date.now()-fresh>90000)){msg('Waiting for a fresh GPS position…');return}
  let start=live?Math.ceil((Date.now()/60000+345)%1440):time(val('start')),end=time(val('end')),s=num(val('service'))
  assert(start<end&&Number.isInteger(s)&&s>0,'Set a later finish today and a positive whole visit duration.')
+ let maxStops=val('maxStops')===''?Infinity:num(val('maxStops'))
+ assert(maxStops===Infinity||Number.isInteger(maxStops)&&maxStops>=1&&maxStops<=500,'Set maximum stops to a whole number from 1 to 500.')
  let a=point(num(val('x')),num(val('y'))),back=check('back')
  let pool=data.filter(p=>!done.has(p.key))
  if(supplierMode){
@@ -242,7 +248,7 @@ async function plan(){
  let M=await matrix(P,road,rev);if(rev!==version)return
  P.slice(2).forEach(p=>p.reason='');if(geo)restrict(P,M,road)
  if(geo)adjustTimes(P,M)
- let result=solve(P,M,start,end,s,back,val('goal'))
+ let result=solve(P,M,start,end,s,back,val('goal'),maxStops)
  if(geo){
  let trip=road?await roadLine(P,result.best,back,rev,M):null
  if(rev!==version)return
@@ -279,7 +285,7 @@ $('gps').onchange=()=>{
 setInterval(()=>{if(fresh&&Date.now()-fresh>90000){stale();clearTracker();$('tracking').textContent='GPS stale · waiting';last=0;msg('Position expired. Waiting for a fresh fix.',true)}},5000)
 function controls(){let road=geo&&val('model')==='road';$('network').hidden=!road;$('speedLabel').hidden=road}
 function loadCSV(s,name){
- approved='';stop();stale();fit=true;missingPins=0;supplierMode=false;$('dayPick').hidden=true;$('goal').disabled=false;$('importLog').textContent='';$('fleet').hidden=true;done.clear();data=[];duplicates=0;title=name;$('source').textContent=''
+ approved='';stop();stale();fit=true;missingPins=0;$('maxStops').value='';supplierMode=false;$('dayPick').hidden=true;$('goal').disabled=false;$('importLog').textContent='';$('fleet').hidden=true;done.clear();data=[];duplicates=0;title=name;$('source').textContent=''
  try{data=parse(s);$('live').hidden=!geo;$('model').value='air';controls()
  $('source').textContent=geo?'Geographic CSV · enter a depot or allow GPS':'Local grid · editable starting coordinates'
  $('yl').textContent=geo?'Latitude':'Y';$('xl').textContent=geo?'Longitude':'X'
@@ -335,7 +341,7 @@ function pin(p,n,color,label){
 function showPins(){
  if(!geo||!ensureMap())return
  lines.clearLayers()
- for(let p of data)pin(p,'•','#48645e',p.name)
+ for(let p of data)pin(p,'•','#48645e',[p.name,p.address].filter(Boolean).join(' · '))
  let all=data.map(ll)
  if(val('x')&&val('y')&&Math.abs(+val('y'))<=90&&Math.abs(+val('x'))<=180){let a={x:+val('x'),y:+val('y')};pin(a,'D','#152d47','Depot');all.push(ll(a))}
  street.fitBounds(all,{padding:[35,35],maxZoom:17})
@@ -454,6 +460,29 @@ $('city').onclick=()=>{
  $('x').value=85.314;$('y').value=27.7121;$('model').value='road';$('profile').value='driving';$('host').value=publicHost
  $('start').value='09:00';$('end').value='13:00';$('service').value='10';$('goal').value='d';$('back').checked=true;$('strict').checked=false;$('gap').value=25;$('clearance').value=2.5
  controls();showPins();approved=JSON.stringify([val('host'),val('profile')]);plan()
+}
+$('wholesale').onclick=async()=>{
+ const token=++loading
+ const button=$('wholesale')
+ button.disabled=true
+ try{
+  const response=await fetch('wholesale-leads.csv',{signal:AbortSignal.timeout(15000)})
+  assert(response.ok,'Could not load the wholesale CSV.')
+  const csv=await response.text()
+  if(token!==loading)return
+  disconnectFeed(false)
+  $('events').hidden=true
+  loadCSV(csv,'Kathmandu Valley wholesale leads')
+  if(!data.length)return
+  $('x').value=85.33090;$('y').value=27.71226
+  $('start').value='09:00';$('end').value='12:00';$('service').value='20'
+  $('weekday').selectedIndex=1;$('maxStops').value='5';$('back').checked=true
+  $('model').value='road';$('strict').checked=false;$('gap').value=25
+  controls();showPins()
+  msg(data.length+' wholesale leads loaded. Select Optimise route to approve road routing.')
+ }catch(e){
+  if(token===loading)msg('Could not load the wholesale preset. Serve the folder locally or import the downloaded wholesale CSV.',true)
+ }finally{button.disabled=false}
 }
 $('downloadDemo').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([exampleCSV],{type:'text/csv'}));a.download='kathmandu-demo.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
 

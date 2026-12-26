@@ -5,6 +5,7 @@ Road helps field teams choose suppliers to visit and plan a return trip around o
 | Task | Open | Network |
 |---|---|---|
 | Explore the Monday schedule and search 100 suppliers | [Dashboard](index.html) | Works offline with the repository files |
+| Plan a Monday visit to confirmed wholesale suppliers | [LeadAtlas](LeadAtlas.html) → **Load Monday wholesale route** | Requests road times and directions after approval |
 | Plan a route, track a visit or export a schedule | [LeadAtlas](LeadAtlas.html) | Street maps and road times require internet |
 | Discover additional wholesalers | Dashboard → **Find wholesalers** or [CLI guide](osm/README.md) | Makes an OpenStreetMap Overpass request |
 | Share reports between local browser sessions | [Team relay](relay.py) | Loopback server and a shared temporary token |
@@ -41,6 +42,7 @@ The two examples use different locations and assumptions. Comparing their distan
 
 ## Data and operating limits
 
+- The [wholesale lead file](wholesale-leads.csv) has six public-source leads across packaging, apparel and agricultural inputs. It includes supplier sales evidence, business addresses, published weekly hours, and map provenance. The Monday preset uses these six leads.
 - The [supplier file](data.csv) has 105 records. The fixed dashboard has 100 with coordinates and weekly hours. The planner maps 103 records with coordinates and checks the selected day's hours separately. Missing demand switches the supplier layout to visit-count mode.
 - The [driving matrix](driving-matrix.csv) contains all 10,000 directed supplier pairs. The [saved itinerary](route-data.js) includes both depot legs. The complete depot-to-supplier matrix and original exact-search script are absent, so the supplied checks establish schedule consistency, not global optimality.
 - LeadAtlas limits the public demonstration endpoint to 20 stops. In supplier mode it shortlists up to 12 nearby eligible shops. Use a trusted OSRM service for larger runs.
