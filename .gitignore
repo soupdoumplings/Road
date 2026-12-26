@@ -1,0 +1,11 @@
+# Local data, exported schedules and credentials
+*.csv
+*.xlsx
+*.gpx
+*.kml
+*.pbf
+private/
+.env
+.env.*
+node_modules/
+.DS_Store
