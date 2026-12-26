@@ -1,5 +1,9 @@
 # Road | Next.js dashboard
 
+**User guide and technical reference** &nbsp; [Read the PDF](docs/Road-Handbook.pdf) or [download the editable Word guide](docs/Road-Handbook.docx).
+
+Weekly editing and automatic sorting are now included on main. The handbook describes the earlier release. Use the startup instructions below.
+
 From the project root, run the following with Node 24, pnpm and Python 3.10+ installed.
 
 ```sh
@@ -8,7 +12,7 @@ pnpm dev
 
 This installs missing dependencies on first use, runs the Python routing notebook, refreshes the dashboard assets and starts [Road](http://127.0.0.1:3015/?view=week). New road sequences need internet access. Stop with Ctrl+C. Restart after changing routing inputs. The equivalent long form is `pnpm run dev`.
 
-For a production run, stop the development server, run `pnpm build`, then `pnpm start -H 127.0.0.1 -p 3015`. Rebuild after changing the CSV or source code. Run `pnpm test` and `python verify_data.py` to check the importer, solver, dashboard data and historical schedule.
+For a production run, stop the development server, run `pnpm build`, then `pnpm start -H 127.0.0.1 -p 3015`. Rebuild after changing the CSV or source code. Run `pnpm test`, `python -m unittest scripts.test_order` and `python verify_data.py` to check the importer, solver, dashboard data and historical schedule.
 
 | Folder | Contents |
 | --- | --- |
