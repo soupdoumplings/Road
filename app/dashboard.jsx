@@ -1,7 +1,9 @@
 "use client";
 import { dayDirections, legDirections } from "../lib/directions.mjs";
 import { exportWeek } from "../lib/export.mjs";
-import { useMemo, useState } from "react";
+import EditDay from "./edit-day";
+import { datedWeek, sunday, shiftDay } from "../lib/dated-week.mjs";
+import { useMemo, useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Script from "next/script";
 import {
@@ -28,10 +30,67 @@ const views = [
   ["7-day routes", CalendarDays],
   ["OSM search", Compass],
 ];
-export default function Dashboard({ directory, routes, initialMode }) {
+export default function Dashboard({
+  directory,
+  routes: templates,
+  initialMode,
+}) {
   const [mode, setMode] = useState(initialMode);
   const [allPins, showAll] = useState(true);
-  const [day, setDay] = useState(0);
+  const [day, setDay] = useState(new Date(templates[0].date).getUTCDay());
+  const [first, setFirst] = useState(sunday(templates[0].date));
+  const [editing, edit] = useState(false);
+  const [edits, setEdits] = useState({});
+  const [notice, setNotice] = useState("");
+  const routes = useMemo(
+    () => datedWeek(templates, first, edits),
+    [templates, first, edits],
+  );
+  const original = useMemo(
+    () => datedWeek(templates, first, {}),
+    [templates, first],
+  );
+  const storageKey = "road:visits:v1";
+  useEffect(() => {
+    function load() {
+      try {
+        setEdits(JSON.parse(localStorage.getItem(storageKey) || "{}"));
+      } catch {
+        setNotice("Browser storage unavailable.");
+      }
+    }
+    load();
+    window.addEventListener("storage", load);
+    return () => window.removeEventListener("storage", load);
+  }, []);
+  function jump(date) {
+    if (!date) return;
+    setFirst(sunday(date));
+    setDay(new Date(date).getUTCDay());
+    select(null);
+    play(0);
+    setNotice("");
+  }
+  function commit(next) {
+    const updated = { ...edits };
+    if (next) updated[plan.date] = next;
+    else delete updated[plan.date];
+    try {
+      if ((localStorage.getItem(storageKey) || "{}") !== JSON.stringify(edits))
+        throw Error();
+      localStorage.setItem(storageKey, JSON.stringify(updated));
+    } catch {
+      throw Error(
+        "Could not save. Check browser storage and reload to see any changes from other tabs.",
+      );
+    }
+    setEdits(updated);
+    select(null);
+    play(0);
+    edit(false);
+    showAll(false);
+    setNotice(next ? "Saved in this browser" : "Original route restored");
+  }
   const plan = routes[day];
   const assignment = useMemo(
     () =>
@@ -50,7 +109,7 @@ export default function Dashboard({ directory, routes, initialMode }) {
       ? "Missing original coordinates"
       : !r.weekly_hours_local
         ? "Hours missing"
-        : "Eligible · outside this week’s 35 visits");
+        : "Eligible · not scheduled this week");
   function saveWeek() {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(
@@ -222,6 +281,54 @@ export default function Dashboard({ directory, routes, initialMode }) {
           )}
         </section>
         {routing && (
+          <div className="week-controls">
+            <div className="week-nav">
+              <button
+                aria-label="Previous week"
+                onClick={() => jump(shiftDay(plan.date, -7))}
+              >
+                ‹
+              </button>
+              <label>
+                Week of{" "}
+                <input
+                  aria-label="Choose a date"
+                  type="date"
+                  value={first}
+                  onChange={(e) => jump(e.target.value)}
+                />
+              </label>
+              <button
+                aria-label="Next week"
+                onClick={() => jump(shiftDay(plan.date, 7))}
+              >
+                ›
+              </button>
+              <button onClick={() => jump(templates[0].date)}>Upcoming</button>
+            </div>
+            <div className="week-nav">
+              <span role="status">
+                {notice ||
+                  (edits[plan.date] ? "Custom route" : "Weekly template")}
+              </span>
+              <button className="primary" onClick={() => edit(true)}>
+                Edit route
+              </button>
+            </div>
+          </div>
+        )}
+        {editing && (
+          <EditDay
+            plan={plan}
+            original={original[day]}
+            custom={!!edits[plan.date]}
+            directory={directory}
+            assignment={assignment}
+            commit={commit}
+            cancel={() => edit(false)}
+          />
+        )}
+        {routing && (
           <div className="days" aria-label="Seven upcoming mornings">
             {routes.map((route, i) => (
               <button
@@ -231,9 +338,13 @@ export default function Dashboard({ directory, routes, initialMode }) {
                   select(null);
                   play(0);
                   setDay(i);
+                  setNotice("");
                 }}
               >
-                <span>{route.label}</span>
+                <span>
+                  {route.label}
+                  {edits[route.date] ? " •" : ""}
+                </span>
                 <small>{(route.total_meters / 1000).toFixed(2)} km</small>
               </button>
             ))}
@@ -303,8 +414,12 @@ export default function Dashboard({ directory, routes, initialMode }) {
             <div className="count" aria-live="polite">
               {routing
                 ? allPins
-                  ? "5 scheduled · " + directory.length + " leads on map"
-                  : "5 visits · Office round trip"
+                  ? rows.length -
+                    1 +
+                    " scheduled · " +
+                    directory.length +
+                    " leads on map"
+                  : rows.length - 1 + " scheduled · Office round trip"
                 : rows.length +
                   " of " +
                   (live ? osm : directory).length +
@@ -363,21 +478,29 @@ export default function Dashboard({ directory, routes, initialMode }) {
                     onClick={() => select(selected === r ? null : r)}
                   >
                     {routing ? (
-                      <span className={i === 5 ? "number office" : "number"}>
-                        {i === 5 ? "H" : i + 1}
+                      <span
+                        className={
+                          i === rows.length - 1 ? "number office" : "number"
+                        }
+                      >
+                        {i === rows.length - 1 ? "H" : i + 1}
                       </span>
                     ) : (
                       <i className={kind(r)} />
                     )}
                     <span>
-                      <b>{routing && i === 5 ? "Return to office" : r.name}</b>
+                      <b>
+                        {routing && i === rows.length - 1
+                          ? "Return to office"
+                          : r.name}
+                      </b>
                       <em>
                         {routing
                           ? time(r.start) +
                             " · " +
                             (r.wait
                               ? "Wait " + Math.round(r.wait / 60) + " min"
-                              : i === 5
+                              : i === rows.length - 1
                                 ? "Herald College"
                                 : "Leave " + time(r.finish))
                           : [
@@ -424,7 +547,7 @@ export default function Dashboard({ directory, routes, initialMode }) {
                             Arrive {time(r.arrive)} ·{" "}
                             {(r.drive_meters / 1000).toFixed(2)} km
                           </p>
-                          {i < 5 && (
+                          {i < rows.length - 1 && (
                             <p>
                               Visit {time(r.start)} – {time(r.finish)} · Open{" "}
                               {time(r.opening)} –{" "}

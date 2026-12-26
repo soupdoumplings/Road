@@ -134,10 +134,15 @@ export default function ValleyMap({
         .addTo(layer);
     }
     rows.forEach((row, i) => {
-      const label = routing ? (i === 5 ? "H" : i + 1) : "";
+      const label = routing ? (i === rows.length - 1 ? "H" : i + 1) : "";
       const icon = L.divIcon({
         className:
-          "pin " + (routing ? (i === 5 ? "stop office" : "stop") : kind(row)),
+          "pin " +
+          (routing
+            ? i === rows.length - 1
+              ? "stop office"
+              : "stop"
+            : kind(row)),
         html: String(label),
         iconSize: routing ? [30, 30] : [15, 15],
       });
@@ -150,7 +155,7 @@ export default function ValleyMap({
       }).addTo(layer);
       const content = document.createElement("div");
       content.textContent = [
-        routing && i === 5
+        routing && i === rows.length - 1
           ? "Herald College Kathmandu · Office · Start and return"
           : row.name,
         row.locality,
