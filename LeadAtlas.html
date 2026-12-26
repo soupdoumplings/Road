@@ -3,16 +3,32 @@
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:auto;background:#f3f5f0;color:#143734;font:15px/1.45 system-ui;max-width:1360px;padding:0 4% 50px}header,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{padding:25px 0}b.logo{font-size:24px;letter-spacing:-1px}i{color:#13836f;font-style:normal}small,label,summary{font-size:13px;color:#48635f}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(24px,3vw,38px);letter-spacing:-1px}h2{font-size:18px}main{display:grid;grid-template-columns:295px 1fr;gap:18px}section,aside{background:white;padding:20px;border-radius:16px;border:1px solid #dce4de;min-width:0;margin-bottom:14px}aside{align-self:start}.pair,.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stats{grid-template-columns:repeat(4,1fr);background:#103933;color:white;padding:18px;border-radius:16px;margin-bottom:14px}.stats small{color:#bde2d4}.stats strong{display:block;font-size:24px}button,.file{display:inline-block;cursor:pointer;background:#126958;border:0;color:white;padding:11px 14px;border-radius:9px;font:bold 14px system-ui}button:hover,.file:hover{background:#0d5043}button:disabled{opacity:.45}button.alt{background:#e0efe8;color:#115d4e}input,select{width:100%;min-width:0;border:1px solid #cedad6;padding:9px;border-radius:7px;color:#123b33;background:white;font:14px system-ui}input[type=checkbox]{width:auto}label{display:block;margin:8px 0}summary{cursor:pointer;font-weight:bold}details{margin:14px 0}#msg{padding:12px 15px;background:#e3ece3;border-radius:10px;margin:12px 0 18px}#msg.bad{background:#ffe4ce;color:#833d11}#map{display:block;background:#f5f8f5;border-radius:12px;width:100%;max-height:410px;margin:10px 0}table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}td,th{padding:10px 6px;border-bottom:1px solid #e4ece6}th{font-size:12px;color:#586f68}article{min-width:0}.scroll{overflow:auto;max-height:410px}#run{width:100%;margin-top:10px}hr{border:none;border-top:1px solid #dce4de;margin:18px 0}@media(max-width:800px){main{display:block}.stats{grid-template-columns:1fr 1fr}body{padding:0 3%}section,aside{padding:14px}}
 .dot b{display:grid;place-items:center;width:27px;height:27px;border:2px solid white;border-radius:50%;color:white;font:700 13px system-ui;box-shadow:0 1px 6px #0004}#warnings{color:#94451a;display:block;padding-top:10px}#streets{height:clamp(310px,48vh,520px);border-radius:12px;isolation:isolate;margin:12px 0}#tracking{color:#1659ac}#fleet{margin-top:12px}#model{font-size:13px}</style>
 <header><b class=logo><i>◈</i> LeadAtlas</b><small>KATHMANDU &nbsp; / &nbsp; FIELD PLANNING &nbsp; • &nbsp; DRAFT</small></header>
-<div class=bar><h1>Plan a sales route</h1><div><button class=alt id=demo>Grid demo</button> <label class=file>Choose CSV<input hidden type=file accept=".csv,text/csv" id=file></label></div></div>
-<div class=bar><div><button id=city>Route 6 Kathmandu shops</button> <button class=alt id=downloadDemo>Download demo CSV</button></div><small>Public OSM shop pins · example hours and demand · OSRM driving demo</small></div>
+<div class=bar><h1>Plan a sales route</h1><div><button class=alt id=demo>Offline grid</button> <label class=file>Choose CSV<input hidden type=file accept=".csv,text/csv" id=file></label></div></div>
+<div class=bar><div><button id=city>Reload Kathmandu route</button> <button class=alt id=downloadDemo>Download demo CSV</button></div><small>OpenStreetMap · OSRM driving times · sample hours and demand</small></div>
 <div id=msg role=status></div>
 <small>Choosing a geographic CSV loads OpenStreetMap tiles for that area. Road routing requires separate approval.</small><br><small id=importLog></small><section id=fleet hidden>
 <div class=bar><h2 id=traffic>Shop map</h2><b id=tracking>GPS off</b></div>
 <div id=streets></div>
 <div class=bar><div><button id=toggleLive>Start live GPS</button> <button class=alt id=centre>Centre</button> <button id=stopTracking class=alt>Stop & clear GPS</button></div><label><input type=checkbox id=follow> Follow position</label></div>
 <small id=warnings></small><small id=tilewarn></small>
-<small>Blue shows this device. Orange marks a road offset, not a walking route. Click the map to set the depot with GPS off. Verify galis locally. Tracker stays on this page while open. No live congestion data.</small>
-</section><main><aside>
+<small>Blue shows this device. Orange marks a road offset, not a walking route. Click the map to set the depot with GPS off. Verify galis locally. Tracker stays on this page while open. Base travel times exclude congestion.</small>
+</section><section id=events hidden>
+<div class=bar><h2>Traffic &amp; driver reports</h2><b id=stateLive></b></div>
+<div id=movement aria-live=polite>GPS off · traffic unknown</div>
+<div class=bar><label style="flex:2;min-width:175px">Shop approach<select id=where></select></label><label style="flex:1;min-width:160px">Report<select id=issue><option value=5>5 min delay</option><option value=10>10 min delay</option><option value=20>20 min delay</option><option value=blocked>Gali blocked</option><option value=closed>Shop closed</option></select></label><button id=report>Add report</button></div>
+<small>Report while parked. Local reports last 30 minutes on this page. Blocks skip a shop. Delays apply to its approach from any direction.</small>
+<div id=feedRows aria-live=polite></div>
+<details id=team hidden><summary>Share reports with your team</summary>
+<label>Relay token<input id=token type=password autocomplete=off></label>
+<button id=join>Join team</button> <button id=leave class=alt>Leave</button> <button id=resolve class=alt>Clear selected team report</button>
+<p id=teamInfo>When joined, Add report sends the site ID and issue to this server. All members must use matching site IDs. Reports expire in 15 minutes.</p></details>
+<details><summary id=feedStatus>External traffic feed disconnected</summary>
+<label>Trusted JSON endpoint · refreshed once per minute<input type=url id=feedUrl placeholder="https://your-server.example/reports"></label>
+<button id=connect>Connect feed</button> <button class=alt id=disconnect>Disconnect</button>
+<p><small>Read-only feed. No shop list or GPS data is sent to this endpoint. Use the loaded CSV site or id. Feed reports expire after 15 minutes.</small></p>
+<code style="overflow-wrap:anywhere">{"reports":[{"site":"5254376922","delay":10,"at":"ISO-8601 UTC timestamp"}]}</code>
+</details></section>
+<main><aside>
 <h2>01 &nbsp; Starting point</h2>
 <small id=source></small>
 <div class=pair><label><span id=yl>Y</span><input id=y type=text inputmode=decimal value=0></label><label><span id=xl>X</span><input id=x type=text inputmode=decimal value=0></label></div>
@@ -51,7 +67,7 @@ const $=id=>document.getElementById(id), val=id=>$(id).value, check=id=>$(id).ch
 let approved="",data=[],geo=false,duplicates=0,done=new Set(),watch=null,last=0,depot=null,version=0,exportRows=[],title='',accuracy='',loading=0
 function assert(ok,m){if(!ok)throw Error(m)}
 function msg(t,b=false){$('msg').textContent=t;$('msg').className=b?'bad':''}
-function stale(){version++;if(typeof lines!=='undefined'&&lines){lines.clearLayers();$('warnings').textContent='';$('traffic').textContent='Route awaiting update'}$('out').hidden=true}
+function stale(){activePlan=false;version++;if(typeof lines!=='undefined'&&lines){lines.clearLayers();$('warnings').textContent='';$('traffic').textContent='Route awaiting update'}$('out').hidden=true}
 function time(s){assert(/^([01]\d|2[0-3]):[0-5]\d$/.test(s),'Use valid 24-hour HH:MM times.');return +s.slice(0,2)*60 + +s.slice(3)}
 function clock(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function num(s){assert(s.trim()!==''&&Number.isFinite(+s),'Missing or invalid number.');return +s}
@@ -183,14 +199,14 @@ function draw(P,r,back){
 }
 function render(P,{best:r,base},back,road){
  $('out').hidden=false
- $('stats').innerHTML=[['Planned sites',r.path.length+' / '+(P.length-2)],['Demand',supplierMode?'—':+r.d.toFixed(2)],['Travel',r.travel+' min'],['Finish',clock(r.at)]].map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')
+ $('stats').innerHTML=[['Planned sites',r.path.length+' / '+(P.length-2)],['Demand',supplierMode?'—':+r.d.toFixed(2)],[geo?'Travel + delays':'Travel',r.travel+' min'],['Finish',clock(r.at)]].map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')
  $('maptitle').textContent=geo?'Geographic stop order':'Grid route'
  $('note').textContent=(road?'OSRM road times. Lines show visit order only.':geo?'Straight-line estimates only. Roads and access restrictions are excluded.':'Local grid coordinates. Overlapping sites can share a marker.')+' Travel times round up to whole minutes.'
  draw(P,r,back)
  $('baseline').textContent='Nearest feasible stop baseline · '+base.path.length+' sites · '+(supplierMode?'':(+base.d.toFixed(2))+' demand · ')+base.travel+' min travel'
  $('rows').replaceChildren()
  exportRows=[['order','id','site','name','demand','arrival','service_start','departure','model']]
- let model=road?'OSRM':geo?'direct':'grid'
+ let model=road?'OSRM':geo?'direct':'grid';if(geo&&r.path.some(i=>effective(P[i].key)))model+=' + reported delays'
  r.steps.forEach(({i,arr,begin,at},j)=>{let p=P[i],row=$('rows').insertRow()
  for(let v of [j+1,p.name+' · '+p.key,p.unpriced?'—':p.d,clock(arr),clock(begin)+'–'+clock(at)])row.insertCell().textContent=v
  let btn=document.createElement('button');btn.textContent='Done';btn.className='alt';btn.disabled=!check('gps');btn.title='Mark visited during live GPS mode';btn.onclick=()=>{done.add(p.key);plan()};row.insertCell().append(btn)
@@ -202,7 +218,7 @@ function render(P,{best:r,base},back,road){
  $('skiplist').textContent=skipped.map(p=>p.key+' '+p.name+' ('+clock(p.a)+'–'+clock(p.b)+')').join(' • ')
 }
 async function plan(){
- stale();let rev=version
+ stale();activePlan=true;let rev=version
  try{
  assert(data.length,'Choose a CSV first.')
  let live=geo&&check('gps'),road=geo&&val('model')==='road'
@@ -222,7 +238,8 @@ async function plan(){
  let P=[a,live&&back?depot:a,...pool]
  msg('Calculating feasible visits…')
  let M=await matrix(P,road,rev);if(rev!==version)return
- if(road)restrict(P,M)
+ P.slice(2).forEach(p=>p.reason='');if(road)restrict(P,M)
+ if(geo)adjustTimes(P,M)
  let result=solve(P,M,start,end,s,back,val('goal'))
  if(geo){
  let trip=road?await roadLine(P,result.best,back,rev,M):null
@@ -265,10 +282,10 @@ function loadCSV(s,name){
  $('source').textContent=geo?'Geographic CSV · enter a depot or allow GPS':'Local grid · editable starting coordinates'
  $('yl').textContent=geo?'Latitude':'Y';$('xl').textContent=geo?'Longitude':'X'
  $('x').value=$('y').value=geo?'':0;$('unit').textContent=geo?'Speed (km/h)':'Grid units/h'
- if(geo)msg(name+' · '+data.length+' mapped sites. Choose GPS or enter starting coordinates.');else plan()
+ initReports();if(geo)msg(name+' · '+data.length+' mapped sites. Choose GPS or enter starting coordinates.');else plan()
  }catch(e){msg(e.message,true)}
 }
-$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;let token=++loading;e.target.value='';stop();stale();$('fleet').hidden=true;data=[]
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;let token=++loading;$('events').hidden=true;disconnectFeed(false);e.target.value='';stop();stale();$('fleet').hidden=true;data=[]
  try{assert(f.size<2000000,'Choose a file under 2 MB.');let s=await f.text();if(token===loading)loadCSV(s,f.name)
  if(token===loading&&geo&&data.length){
  showPins();$('model').value='road';controls();if(supplierMode)$('importLog').textContent=data.length+' pins · '+missingPins+' missing locations · count mode · select weekday below. Public demo routes up to 12 nearest eligible shops.'
@@ -333,11 +350,11 @@ function track(f){
  anchor=L.polyline([],{color:'#216bed',weight:4,dashArray:'3 6'}).addTo(trail)
  }
  position.setLatLng(p).bringToFront();halo.setLatLng(p).setRadius(c.accuracy)
- trace.push(p);if(trace.length>300)trace.shift();anchor.setLatLngs(trace)
+ motionCheck(f);trace.push(p);if(trace.length>300)trace.shift();anchor.setLatLngs(trace)
  $('tracking').textContent='Recording · ±'+Math.round(c.accuracy)+' m · '+new Date(f.timestamp).toLocaleTimeString('en-GB',{timeZone:'Asia/Kathmandu'})+' NPT'
  if(check('follow'))street.panTo(p)
 }
-function clearTracker(){
+function clearTracker(){motion=[];$('movement').textContent='GPS off · no device speed';
  fresh=0;trace=[];position=halo=anchor=null;trail?.clearLayers()
  $('tracking').textContent='GPS off'
 }
@@ -401,7 +418,7 @@ function streetPlan(P,r,back,trip,road){
  let coords=route.geometry.coordinates.map(([x,y])=>[y,x]);bounds=coords
  L.polyline(coords,{color:'white',weight:9}).addTo(lines)
  L.polyline(coords,{color:'#07725e',weight:5}).addTo(lines)
- $('traffic').textContent=(route.distance/1000).toFixed(2)+' km · '+Math.round(route.duration/60)+' min driving · '+route.legs.length+' legs · '+(back?'Return included':'Open route')
+ $('traffic').textContent=(route.distance/1000).toFixed(2)+' km · '+Math.round(route.duration/60)+' min base drive · '+route.legs.length+' legs · '+(back?'Return included':'Open route')
  for(let [j,w] of waypoints.entries()){
  let p=P[order[j]]
  if(w.distance>+val('gap')){
@@ -417,7 +434,9 @@ function streetPlan(P,r,back,trip,road){
  }
  P.slice(2).forEach((p,k)=>{
  let j=r.path.indexOf(k+2),warn=trip&&j>=0&&trip.waypoints[j+1].distance>+val('gap')
- pin(p,j<0?'–':j+1,j<0?'#82938f':warn?'#ba4914':'#086454',p.name+(p.reason?' · '+p.reason:'')+(j>=0?' · '+clock(r.steps[j].begin):''))
+ let incident=effective(p.key)
+ if(incident&&!incident.block)alerts.push(p.name+' · '+incident.source+' delay +'+incident.delay+' min.')
+ pin(p,j<0?'–':j+1,incident?'#b04417':j<0?'#82938f':warn?'#ba4914':'#086454',p.name+(p.reason?' · '+p.reason:'')+(j>=0?' · '+clock(r.steps[j].begin):''))
  bounds.push(ll(p))
  if(p.reason)alerts.push(p.name+' · skipped · '+p.reason)
  })
@@ -437,7 +456,147 @@ $('city').onclick=()=>{
 $('downloadDemo').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([exampleCSV],{type:'text/csv'}));a.download='kathmandu-demo.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
 
 $('toggleLive').onclick=()=>{if(!check('gps'))$('gps').click();else $('centre').click()}
-$('demo').click()
+const localAlerts=new Map(),remoteAlerts=new Map()
+let relayKey=''
+$('team').hidden=!['http:','https:'].includes(location.protocol)
+$('join').onclick=async()=>{
+ if(location.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(location.hostname)){$('teamInfo').textContent='Use HTTPS or localhost.';return}
+ let key=val('token').trim()
+ if(!key)return
+ disconnectFeed()
+ let g=feedGen
+ $('token').value=''
+ await readFeed('/reports',g,key)
+ if(g!==feedGen)return
+ if(!$('feedStatus').textContent.startsWith('Feed checked')){$('teamInfo').textContent='Could not join. Check relay and token.';$('feedStatus').textContent='Disconnected';return}
+ relayKey=key
+ $('teamInfo').textContent='Team connected · Add report now shares the site ID and issue. Reports expire in 15 minutes.'
+ $('report').textContent='Share report'
+ poll=setInterval(()=>readFeed('/reports',g,key),10000)
+}
+$('leave').onclick=()=>disconnectFeed()
+$('resolve').onclick=()=>{if(relayKey)share('clear')}
+async function share(action){
+ const g=feedGen
+ try{
+ let r=await fetch('/reports',{method:'POST',credentials:'omit',redirect:'error',headers:{Authorization:'Bearer '+relayKey,'Content-Type':'application/json'},body:JSON.stringify({site:val('where'),action}),signal:AbortSignal.timeout(10000)})
+ if(g!==feedGen)return
+ if(!r.ok)throw Error()
+ $('teamInfo').textContent='Team report updated · synchronising every 10 seconds.'
+ await readFeed('/reports',g,relayKey)
+ }catch(e){if(g===feedGen)$('teamInfo').textContent='Update failed. Check the relay and retry.'}
+}
+let poll=null,feedGen=0,motion=[],activePlan=false,feedBusy=false
+function timeNPT(t){return new Date(t).toLocaleTimeString('en-GB',{timeZone:'Asia/Kathmandu'})}
+function initReports(){
+ disconnectFeed(false)
+ localAlerts.clear();$('events').hidden=!geo
+ $('where').replaceChildren(...data.map(p=>new Option(p.name,p.key)))
+ listReports()
+}
+function effective(key){
+ const a=localAlerts.get(key),b=remoteAlerts.get(key)
+ if(!a)return b
+ if(!b||a.block)return a
+ return b.block||b.delay>a.delay?b:a
+}
+function listReports(){
+ let count=0
+ $('feedRows').replaceChildren()
+ for(let p of data){
+ let a=effective(p.key)
+ if(!a)continue
+ count++
+ let row=document.createElement('div');row.className='bar'
+ row.style.cssText='margin-top:8px;background:#fff1db;padding:8px;border-radius:8px'
+ row.append(txt(p.name+' · '+(a.block||'+'+a.delay+' min')+' · '+a.source+' · expires '+timeNPT(a.until)+' NPT'))
+ if(localAlerts.has(p.key)){
+ let b=document.createElement('button');b.className='alt';b.textContent='Clear local'
+ b.onclick=()=>{localAlerts.delete(p.key);refreshAlerts()};row.append(b)
+ }
+ $('feedRows').append(row)
+ }
+ $('stateLive').textContent=count?count+' affected stops':'No reports · traffic unknown'
+}
+function refreshAlerts(){
+ listReports()
+ if(geo&&activePlan)plan()
+}
+function pruneAlerts(){
+ let changed=false
+ for(let m of [localAlerts,remoteAlerts])for(let [key,a] of m)if(a.until<=Date.now()){m.delete(key);changed=true}
+ if(changed)refreshAlerts()
+}
+setInterval(pruneAlerts,5000)
+$('report').onclick=()=>{
+ const what=val('issue'),key=val('where')
+ if(!key)return
+ if(relayKey){share(what);return}
+ localAlerts.set(key,{source:'Driver',until:Date.now()+1800000,delay:Number(what)||0,block:what==='blocked'?'Gali blocked':what==='closed'?'Shop closed':''})
+ refreshAlerts()
+}
+function adjustTimes(P,M){
+ for(let i=2;i<P.length;i++){
+ let a=effective(P[i].key)
+ if(!a||a.until<=Date.now())continue
+ if(a.block)P[i].reason=a.block
+ for(let row of M)row[i]=a.block?Infinity:row[i]+a.delay
+ }
+}
+function motionCheck(f){
+ let {accuracy,speed,latitude:y,longitude:x}=f.coords
+ if(accuracy>30){motion=[];$('movement').textContent='GPS accuracy too low to check movement';return}
+ let t=f.timestamp
+ if(motion.length&&t-motion.at(-1).t>30000)motion=[]
+ motion=motion.filter(o=>o.t<t&&t-o.t<=75000)
+ motion.push({x,y,t,speed})
+ let span=t-motion[0].t
+ if(span<45000||motion.length<3){$('movement').textContent='Checking device speed · waiting for 45 seconds of GPS readings';return}
+ let v=motion.filter(o=>Number.isFinite(o.speed)&&o.speed>=0).map(o=>o.speed*3.6)
+ let kmh=v.length>=3?v.reduce((s,n)=>s+n,0)/v.length:dist(motion[0],{x,y})*3600000/span
+ $('movement').textContent=kmh.toFixed(1)+' km/h · '+(kmh<1?'Stationary or parked':kmh<8?'Slow movement · confirm a delay if needed':'Moving')+' · Device estimate only'
+}
+function disconnectFeed(recalc=true){
+ relayKey='';$('teamInfo').textContent='Team disconnected. Join to share site ID and issue only.';$('report').textContent='Add report';feedGen++;clearInterval(poll);poll=null;feedBusy=false;remoteAlerts.clear()
+ $('feedStatus').textContent='External traffic feed disconnected'
+ if(recalc)refreshAlerts()
+}
+$('disconnect').onclick=()=>disconnectFeed()
+async function readFeed(url,g,keyAuth){
+ if(feedBusy||g!==feedGen)return
+ feedBusy=true
+ try{
+ const res=await fetch(url,{headers:keyAuth?{Authorization:'Bearer '+keyAuth}:{},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
+ if(!res.ok)throw Error()
+ const obj=await res.json()
+ if(g!==feedGen)return
+ assert(Array.isArray(obj.reports)&&obj.reports.length<=5000,'Bad feed')
+ const next=new Map(),keys=new Set(data.map(p=>p.key))
+ for(let a of obj.reports){
+ let t=Date.parse(a.at),key=String(a.site),blocked=a.blocked===true
+ if(!keys.has(key)||!Number.isFinite(t)||t>Date.now()||t+900000<=Date.now()||(!blocked&&(!Number.isInteger(a.delay)||a.delay<1||a.delay>180)))continue
+ if(next.has(key)&&next.get(key).until>=t+900000)continue
+ next.set(key,{until:t+900000,delay:blocked?0:a.delay,block:blocked?'Access blocked':'',source:keyAuth?'Team':'Feed'})
+ }
+ const changed=JSON.stringify([...next])!==JSON.stringify([...remoteAlerts])
+ remoteAlerts.clear();next.forEach((v,k)=>remoteAlerts.set(k,v))
+ $('feedStatus').textContent='Feed checked '+timeNPT(Date.now())+' NPT · '+next.size+' current matches'
+ if(changed)refreshAlerts()
+ }catch(e){if(g===feedGen)$('feedStatus').textContent='Feed unavailable · retrying each minute. Prior reports expire normally.'}
+ finally{if(g===feedGen)feedBusy=false}
+}
+$('connect').onclick=()=>{
+ try{
+ const u=new URL(val('feedUrl'))
+ assert(u.protocol==='https:'||u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname),'Use HTTPS')
+ disconnectFeed();let g=feedGen
+ $('feedStatus').textContent='Checking traffic feed…'
+ readFeed(u.href,g);poll=setInterval(()=>readFeed(u.href,g),60000)
+ }catch(e){$('feedStatus').textContent='Enter a valid HTTPS or localhost URL.'}
+}
+
+$('msg').textContent='Opening Kathmandu street map…'
+document.addEventListener('DOMContentLoaded',()=>{if(!loading)$('city').click()})
 </script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script><script>
 (()=>{
 const sample={"code": "Ok", "routes": [{"legs": [{"steps": [], "weight": 177, "summary": "", "duration": 177, "distance": 1772.9}], "weight_name": "routability", "geometry": {"coordinates": [[85.313937, 27.712109], [85.313853, 27.711626], [85.314978, 27.711477], [85.314875, 27.710876], [85.314831, 27.710599], [85.31478, 27.710281], [85.314737, 27.710011], [85.314686, 27.709683], [85.31459, 27.708941], [85.314596, 27.708841], [85.314631, 27.708786], [85.314672, 27.708747], [85.314731, 27.708727], [85.314871, 27.708709], [85.315278, 27.708785], [85.315846, 27.708951], [85.316515, 27.709189], [85.316719, 27.709263], [85.316974, 27.709377], [85.317038, 27.709411], [85.317096, 27.709467], [85.317131, 27.709518], [85.317169, 27.709597], [85.317182, 27.709656], [85.317201, 27.709842], [85.317206, 27.709927], [85.317196, 27.709956], [85.317196, 27.709986], [85.317204, 27.710016], [85.317221, 27.710042], [85.317245, 27.710063], [85.317281, 27.71008], [85.317321, 27.710087], [85.317361, 27.710081], [85.317398, 27.710065], [85.317426, 27.71004], [85.317442, 27.710016], [85.31745, 27.709989], [85.317474, 27.709941], [85.317493, 27.709917], [85.317541, 27.709887], [85.317587, 27.709878], [85.317646, 27.709868], [85.317675, 27.709874], [85.317743, 27.709888], [85.317853, 27.709918], [85.317926, 27.709936], [85.317967, 27.709942], [85.318014, 27.709945], [85.318267, 27.709916], [85.318386, 27.70992], [85.318919, 27.709989], [85.319066, 27.710009], [85.319291, 27.710036], [85.319368, 27.710039], [85.31944, 27.710035], [85.319538, 27.710021], [85.319789, 27.709987], [85.320072, 27.709949], [85.320156, 27.709936], [85.320367, 27.709904], [85.320743, 27.709843], [85.321169, 27.709823], [85.32143, 27.709802], [85.321684, 27.709753], [85.321694, 27.709751], [85.322078, 27.709638], [85.322168, 27.710113], [85.322165, 27.710158], [85.322158, 27.710196], [85.322126, 27.710279], [85.322287, 27.710324], [85.322466, 27.710313], [85.322667, 27.710286], [85.323062, 27.710247], [85.323238, 27.710225], [85.323996, 27.710156], [85.324288, 27.710152], [85.324218, 27.709947], [85.324092, 27.709636], [85.324104, 27.70962], [85.324119, 27.70959], [85.324173, 27.709564], [85.324192, 27.70953], [85.324157, 27.709394], [85.324147, 27.709235], [85.32419, 27.709173], [85.324245, 27.709129], [85.324283, 27.709105], [85.324286, 27.70909], [85.324284, 27.709073], [85.324275, 27.70894], [85.324275, 27.70888], [85.324275, 27.708774], [85.324133, 27.708771], [85.324041, 27.708751]], "type": "LineString"}, "weight": 177, "duration": 177, "distance": 1772.9}], "waypoints": [{"location": [85.313937, 27.712109], "name": "", "distance": 6.292003833}, {"location": [85.324041, 27.708751], "name": "Dhobidhara Marg", "distance": 16.99922688}]},fields=[$('fromK'),$('toK')],say=t=>$('statusK').textContent=t
