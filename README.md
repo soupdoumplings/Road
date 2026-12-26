@@ -1,5 +1,9 @@
 # Road | Next.js dashboard
 
+**User guide and technical reference** &nbsp; [Read the PDF](docs/Road-Handbook.pdf) or [download the editable Word guide](docs/Road-Handbook.docx).
+
+The handbook marks weekly editing and automatic sorting as features of the local development version.
+
 Open http://127.0.0.1:3015 after starting the local server. The Windows copy in Documents includes a Start Road.cmd launcher for the installed build. For development, use Node 24 and pnpm.
 
 ```sh
