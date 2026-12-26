@@ -1,5 +1,5 @@
-'use strict'
-const { writeFile } = require('node:fs/promises')
+'use strict';
+(function () {
 
 const bounds = [27.58, 85.20, 27.82, 85.53]
 const query = '[out:json][timeout:25];nwr["shop"="wholesale"](' +
@@ -38,7 +38,7 @@ function parseResults(payload) {
 
 async function getWholesalers(request = fetch) {
   const response = await request(endpoint, {
-    headers: { 'User-Agent': 'Road-Kathmandu/1.0 (https://github.com/soupdoumplings/Road)' },
+    headers: typeof window === 'undefined' ? { 'User-Agent': 'Road-Kathmandu/1.0 (https://github.com/soupdoumplings/Road)' } : {},
     signal: AbortSignal.timeout(40000)
   })
   if (!response.ok) throw new Error('Overpass HTTP ' + response.status + '. Try again later.')
@@ -56,6 +56,7 @@ function csv(rows) {
 }
 
 async function run() {
+  const { writeFile } = require("node:fs/promises")
   const path = process.argv[2] || 'kathmandu-wholesalers.csv'
   const rows = await getWholesalers()
   if (!rows.length) throw new Error('No named wholesalers found. No file written.')
@@ -63,8 +64,13 @@ async function run() {
   console.log('Saved %d wholesale candidates to %s. Check locations and fill demand, opens and closes before routing.', rows.length, path)
 }
 
+if (typeof module === 'undefined') {
+  window.RoadOSM = { getWholesalers, csv }
+  return
+}
 if (require.main === module) run().catch(error => {
   console.error(error.message)
   process.exitCode = 1
 })
 module.exports = { getWholesalers, parseResults, csv }
+})()
