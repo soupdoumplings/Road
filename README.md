@@ -10,6 +10,21 @@ Road helps field teams choose suppliers to visit and plan a return trip around o
 | Discover additional wholesalers | Dashboard → **Find wholesalers** or [CLI guide](osm/README.md) | Makes an OpenStreetMap Overpass request |
 | Share reports between local browser sessions | [Team relay](relay.py) | Loopback server and a shared temporary token |
 
+## Run the integrated UI
+
+From the repository root, use Node 24 and Bun to start the NEPA interface.
+
+```sh
+cd visitwise-road-rally-main
+bun install --frozen-lockfile
+bun run build
+bun run preview
+```
+
+Open http://localhost:3000/ and choose **Road dashboard** for the saved Monday route or **Open live planner** to load the wholesale CSV. NEPA's eight example businesses are fictional. They stay separate from the Road directory. Without Google Maps credentials the demo shows a diagram of the visit order. Account access and Google road times require separate service configuration.
+
+The build copies the public dashboard files into `public/road/` from the parent repository. Rebuild after changing the dashboard or CSVs. Run `bun run test` for the UI tests. The original static dashboard also works independently.
+
 ## Run locally
 
 Download and extract the repository or clone it. Keep the vendor and data files next to the dashboard. GitHub's source viewer displays HTML as text.

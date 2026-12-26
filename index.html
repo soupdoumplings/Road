@@ -39,22 +39,23 @@
   <header class="header">
     <div class="header-inner">
       <a class="brand" href="#main" aria-label="Road dashboard"><span class="brand-icon"><svg><use href="#i-road"/></svg></span><span>road<span class="brand-dot">.</span></span></a>
-      <nav class="nav" aria-label="Dashboard navigation">
-        <a class="nav-link current" href="#main">Route plan</a>
-        <a class="nav-link" href="#directory">Lead directory</a>
+      <div class="header-location"><svg><use href="#i-pin"/></svg>Kathmandu Valley</div>
+      <nav class="nav" aria-label="Workspace">
+        <a class="nav-link current" href="#main"><svg><use href="#i-calendar"/></svg>Overview</a>
+        <a class="nav-link" href="LeadAtlas.html"><svg><use href="#i-route"/></svg>Route planner</a>
+        <a class="nav-link" href="#directory"><svg><use href="#i-search"/></svg>Lead directory</a>
+        <a class="nav-link" href="#wholesalers"><svg><use href="#i-depot"/></svg>Wholesalers</a>
       </nav>
-      <div class="header-location"><svg><use href="#i-pin"/></svg><span>Kathmandu Valley</span></div>
     </div>
   </header>
-
   <main class="shell" id="main">
     <section class="intro" aria-labelledby="title">
       <div>
-        <p class="eyebrow"><span></span> KATHMANDU VALLEY</p>
+        <p class="eyebrow"><span></span> MORNING SALES RUN</p>
         <h1 id="title">Monday route<span>.</span></h1>
         <p class="intro-copy">Herald College Kathmandu <span class="middot">·</span> 9:00 AM departure <span class="middot">·</span> 20 minutes per visit</p>
       </div>
-      <div><a class="secondary-button" href="LeadAtlas.html">Open live planner ↗</a> <div class="day-pill"><svg><use href="#i-calendar"/></svg><span>Monday <small>Nepal time</small></span></div></div>
+      <a class="plan-link" href="LeadAtlas.html">Open live planner <svg><use href="#i-arrow"/></svg></a>
     </section>
 
     <section class="metrics" aria-label="Route summary">
@@ -119,7 +120,7 @@
         <table><thead><tr><th scope="col">Business</th><th scope="col">Industry</th><th scope="col">Municipality</th><th scope="col">Monday hours</th><th scope="col">Map</th></tr></thead><tbody id="lead-rows"></tbody></table>
       </div>
     </section>
-    <section class="panel directory-panel" aria-labelledby="osm-title">
+    <section class="panel directory-panel" id="wholesalers" aria-labelledby="osm-title">
       <div class="panel-head directory-head">
         <div><h2 id="osm-title">Kathmandu Valley wholesalers</h2>
           <p id="osm-status" role="status">Find candidates, then fill in demand and hours before importing the CSV in the live planner.</p>

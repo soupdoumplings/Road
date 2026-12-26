@@ -3,12 +3,27 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from datetime import datetime, timezone
 from pathlib import Path
 import json
+import mimetypes
 import os
 import secrets
 import threading
 import time
 
 ROOT = Path(__file__).resolve().parent
+PUBLIC_FILES = {
+    "/index.html",
+    "/dashboard.css",
+    "/dashboard.js",
+    "/favicon.svg",
+    "/map-data.js",
+    "/route-data.js",
+    "/osm/wholesalers.js",
+    "/vendor/leaflet.js",
+    "/vendor/leaflet.css",
+    "/vendor/LEAFLET-LICENSE",
+    "/data.csv",
+    "/wholesale-leads.csv",
+}
 TOKEN = os.environ.get("LEADATLAS_TOKEN") or secrets.token_urlsafe(24)
 REPORTS = {}
 LOCK = threading.Lock()
@@ -33,6 +48,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/LeadAtlas.html"):
             return self.send_bytes(200, (ROOT / "LeadAtlas.html").read_bytes(),
                                    "text/html; charset=utf-8")
+        if self.path in PUBLIC_FILES:
+            mime = mimetypes.guess_type(self.path)[0] or "application/octet-stream"
+            return self.send_bytes(200, (ROOT / self.path[1:]).read_bytes(), mime)
         if self.path != "/reports":
             return self.send_bytes(404)
         if not self.allowed():
