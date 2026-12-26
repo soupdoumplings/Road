@@ -15,6 +15,8 @@ export async function POST(req) {
   const data = await req.json().catch(() => null);
   if (
     !data ||
+    (data.mode !== undefined &&
+      !["distance", "score", "manual"].includes(data.mode)) ||
     !/^\d{4}-\d{2}-\d{2}$/.test(data.date) ||
     !Array.isArray(data.ids) ||
     data.ids.length < 1 ||
@@ -42,7 +44,9 @@ export async function POST(req) {
         (err, stdout) => (err ? reject(err) : resolve(stdout)),
       );
       child.stdin.on("error", reject);
-      child.stdin.end(JSON.stringify({ date: data.date, ids: data.ids }));
+      child.stdin.end(
+        JSON.stringify({ date: data.date, ids: data.ids, mode: data.mode }),
+      );
     });
     const plan = JSON.parse(result);
     return plan.error ? fail(plan.error) : Response.json(plan);

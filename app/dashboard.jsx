@@ -451,8 +451,13 @@ export default function Dashboard({
                     <ArrowUpRight size={15} />
                   </a>
                   <p>
-                    If your phone skips stops, use the directions under each
-                    visit.
+                    {plan.sort_mode === "score"
+                      ? "Score first"
+                      : plan.sort_mode === "distance"
+                        ? "Nearest to Herald first"
+                        : "Manual order"}
+                    {plan.order_adjusted &&
+                      " · Order adjusted to fit visit hours and return time"}
                   </p>
                 </div>
               )}
@@ -517,6 +522,15 @@ export default function Dashboard({
                               .filter(Boolean)
                               .join(" · ")}
                       </em>
+                      {routing && i < rows.length - 1 && (
+                        <em>
+                          {r.score} pts
+                          {r.office_meters != null &&
+                            " / " +
+                              (r.office_meters / 1000).toFixed(2) +
+                              " km from Herald"}
+                        </em>
+                      )}
                     </span>
                     <ChevronRight size={16} />
                   </button>

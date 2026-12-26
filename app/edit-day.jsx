@@ -14,6 +14,7 @@ export default function EditDay({
   const [ids, setIds] = useState(() =>
     plan.schedule.slice(0, -1).map((r) => r.lead_id),
   );
+  const [mode, setMode] = useState(plan.sort_mode || "distance");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const options = directory
@@ -42,7 +43,7 @@ export default function EditDay({
       const res = await fetch("/api/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date: plan.date, ids }),
+        body: JSON.stringify({ date: plan.date, ids, mode }),
       });
       const result = await res.json();
       if (!res.ok) throw Error(result.error || "Could not update this route.");
@@ -72,6 +73,26 @@ export default function EditDay({
       <p>Herald College → 1–5 visits → Herald College</p>
       <p>Depart 9 AM · 20 min per visit · Return by 11:50 AM</p>
       <fieldset disabled={busy}>
+        <label>
+          Visit order
+          <select
+            value={mode}
+            onChange={(e) => {
+              setMode(e.target.value);
+              setError("");
+            }}
+          >
+            <option value="distance">Nearest to farthest from Herald</option>
+            <option value="score">Highest score, then nearest to Herald</option>
+            <option value="manual">Manual order</option>
+          </select>
+        </label>
+        {mode !== "manual" && (
+          <p>
+            Saving sorts these stops automatically, adjusting for opening hours
+            and the return deadline.
+          </p>
+        )}
         {ids.map((id, i) => (
           <div className="edit-row" key={i}>
             <strong>{i + 1}</strong>
@@ -99,20 +120,24 @@ export default function EditDay({
                 </option>
               ))}
             </select>
-            <button
-              aria-label={"Move stop " + (i + 1) + " up"}
-              disabled={!i}
-              onClick={() => move(i, i - 1)}
-            >
-              <ArrowUp size={16} />
-            </button>
-            <button
-              aria-label={"Move stop " + (i + 1) + " down"}
-              disabled={i === ids.length - 1}
-              onClick={() => move(i, i + 1)}
-            >
-              <ArrowDown size={16} />
-            </button>
+            {mode === "manual" && (
+              <>
+                <button
+                  aria-label={"Move stop " + (i + 1) + " up"}
+                  disabled={!i}
+                  onClick={() => move(i, i - 1)}
+                >
+                  <ArrowUp size={16} />
+                </button>
+                <button
+                  aria-label={"Move stop " + (i + 1) + " down"}
+                  disabled={i === ids.length - 1}
+                  onClick={() => move(i, i + 1)}
+                >
+                  <ArrowDown size={16} />
+                </button>
+              </>
+            )}
             <button
               aria-label={"Remove stop " + (i + 1)}
               disabled={ids.length === 1}

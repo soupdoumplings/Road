@@ -595,3 +595,8 @@ i {
     height: max(515px, calc(100dvh - 378px));
   }
 }
+.edit-day label select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}

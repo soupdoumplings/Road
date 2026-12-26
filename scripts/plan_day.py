@@ -17,7 +17,7 @@ def calculate(request):
     order = request["ids"]
     if not all(k in state["shops"] for k in order):
         raise ValueError("Each visit needs a confirmed CSV pin and weekly hours.")
-    return state["itinerary"](day, order, refresh=True)
+    return state["itinerary"](day, order, refresh=True, mode=request.get("mode", "distance"))
 
 if __name__ == "__main__":
     try:
