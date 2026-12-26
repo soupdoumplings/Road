@@ -57,6 +57,14 @@ The tracker follows one device in the foreground. It does not publish GPS positi
 
 The supplier layout in data.csv supports lead_id, name, latitude, longitude, opens_local, closes_local, weekly_hours_local and weekly_demand_cases. The importer mapped 103 of 105 rows in the tested file and omitted two missing pin pairs. Select a weekday or use GPS for today's Nepal time. Weekly intervals like Mo-Fr 09:00-17:00 determine availability. Missing or unsupported schedules stay out of the plan. Blank demand stays unknown and the objective is visit count. Public demo mode uses the nearest 12 eligible suppliers. For larger runs use a trusted routing server. Do not treat the shortlist as a global optimum.
 
+## Monday wholesale route
+
+Serve the repository over HTTP and open LeadAtlas. Select **Load Monday wholesale route** to load [wholesale-leads.csv](../wholesale-leads.csv). The preset starts and returns at Herald College Kathmandu on Monday, with a 09:00 departure, a 12:00 deadline, and up to five visits of 20 minutes each. Select **Optimise route** to approve the OSRM request and show the stop order, wait times, and road geometry. The CSV can also be downloaded and imported directly.
+
+The dataset contains six public-source leads. Each row records wholesale-only evidence, product categories, a visit address, map coordinates and source, and a published weekly schedule in Nepal time. The file distinguishes business pins, directory coordinates, and the mall location used to drive to an indoor shop. The current dataset covers Kathmandu Metropolitan City within the valley. Weekly demand is unknown, so the planner maximises the number of visits before comparing travel time.
+
+In the road-routing check, the planner stopped at Killer Denim, DENIM CLUB, C-15 Jeans, LIVE on DENIM Original Clothing and International Paper Bag Industries. The rounded schedule returned at 11:07. The six road legs totalled 7.86 km.
+
 ## Other ways to test
 
 1. Download [LeadAtlas.html](../LeadAtlas.html) using GitHub's **Download raw file** button. Open the saved file in a modern browser. GitHub's source viewer displays the code.
@@ -138,7 +146,7 @@ const {best, base} = solve(points, minutes, 540, 780, 10, true, 'd')
 console.log(best.path, best.d, best.at) // [2], 42, 563 (09:23)
 ```
 
-Index 0 is the current origin, 1 is the return depot and 2 onward are shops. Each shop has demand d, opening minute a and closing minute b. Supply a square directed travel matrix in whole minutes, using Infinity for unavailable legs. The final arguments are departure, deadline, service minutes, return policy and goal (d for demand, n for count).
+Index 0 is the current origin, 1 is the return depot and 2 onward are shops. Each shop has demand d, opening minute a and closing minute b. Supply a square directed travel matrix in whole minutes, using Infinity for unavailable legs. The final arguments are departure, deadline, service minutes, return policy, goal (d for demand, n for count) and an optional maximum number of visits.
 
 1. Build a nearest-feasible baseline. Also try value per elapsed minute, earliest closing, highest demand and earliest completion.
 2. At each stop compute arrival from the previous departure plus travel. Wait until opening when early. Finish service by closing and allow time for any required return.

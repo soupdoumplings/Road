@@ -1,5 +1,6 @@
 # Local data, exported schedules and credentials
 *.csv
+!/wholesale-leads.csv
 *.xlsx
 *.gpx
 *.kml
