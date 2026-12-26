@@ -1,10 +1,12 @@
 "use client";
+import { dayDirections, legDirections } from "../lib/directions.mjs";
 import { exportWeek } from "../lib/export.mjs";
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Script from "next/script";
 import {
   Route,
+  Navigation,
   MapPin,
   Search,
   Download,
@@ -311,7 +313,7 @@ export default function Dashboard({ directory, routes, initialMode }) {
                 <button onClick={clear}>Clear filters</button>
               )}
             </div>
-            <div className="list">
+            <div className="list" key={routing ? plan.date : mode}>
               {live && status && <p role="status">{status}</p>}
               {!rows.length && !status && (
                 <p>
@@ -319,6 +321,25 @@ export default function Dashboard({ directory, routes, initialMode }) {
                     ? "Select Find wholesalers to load live pins."
                     : "No matches. Try clearing your filters."}
                 </p>
+              )}
+              {routing && (
+                <div className="day-directions">
+                  <a
+                    href={dayDirections(plan)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={
+                      "Open full route in Google Maps for " + plan.label
+                    }
+                  >
+                    <Navigation size={16} /> Full route in Google Maps{" "}
+                    <ArrowUpRight size={15} />
+                  </a>
+                  <p>
+                    If your phone skips stops, use the directions under each
+                    visit.
+                  </p>
+                </div>
               )}
               {routing && (
                 <button
@@ -376,6 +397,25 @@ export default function Dashboard({ directory, routes, initialMode }) {
                     </span>
                     <ChevronRight size={16} />
                   </button>
+                  {routing && (
+                    <a
+                      className="leg-directions"
+                      href={legDirections(plan, i)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={
+                        "Google Maps directions from " +
+                        (i === 0 ? plan.depot : rows[i - 1]).name +
+                        " to " +
+                        r.name
+                      }
+                    >
+                      <Navigation size={13} />{" "}
+                      {i === 0 ? "Office" : "Stop " + i} →{" "}
+                      {i === rows.length - 1 ? "Office" : "Stop " + (i + 1)} ·
+                      Google Maps <ArrowUpRight size={13} />
+                    </a>
+                  )}
                   {selected === r && (
                     <div className="info">
                       {routing ? (
@@ -443,7 +483,7 @@ export default function Dashboard({ directory, routes, initialMode }) {
                             Hours ↗
                           </a>
                         )}
-                        {r.precision !== "Area only" && (
+                        {!routing && r.precision !== "Area only" && (
                           <a
                             href={
                               "https://www.google.com/maps/search/?api=1&query=" +

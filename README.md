@@ -22,6 +22,8 @@ For a production run, stop the development server, run `pnpm build`, then `pnpm 
 
 **7-day routes** opens at [the weekly dashboard](http://127.0.0.1:3015/?view=week). On each page load, dates begin with the next 09:00 departure in Nepal. The routes repeat by weekday. Week CSV includes stop times, waiting, both depot legs and map links. Check holiday openings, entrance access and traffic before dispatch.
 
+Select **Full route in Google Maps** to open all five stops in order, starting and ending at Herald College. The link under each visit opens just that drive from the previous stop. Use these links if a mobile browser omits waypoints. In the weekly CSV, the Map column contains the full trip on each departure row and the individual directions on each subsequent row. Opening a link sends the listed coordinates to Google Maps, which may choose different roads or travel times from the saved OSRM plan.
+
 The blue H marks the office at Herald College Kathmandu. Five numbered visits and the office return appear in each itinerary. All 105 leads are shown by default. Use **Route only** to zoom into the selected trip. The original dataset contains 100 records with both coordinates and published hours. There are 35 non-repeating visits, and the other 70 leads stay visible.
 
 ### Rebuild the routes

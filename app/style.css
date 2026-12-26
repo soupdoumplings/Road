@@ -451,3 +451,35 @@ i {
     padding: 8px;
   }
 }
+.day-directions {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.day-directions a,
+.leg-directions {
+  color: var(--green);
+  gap: 5px;
+}
+.day-directions a {
+  font-size: 13px;
+}
+.day-directions p {
+  margin: 3px 0 0;
+  font-size: 12px;
+}
+.week .record {
+  padding-bottom: 3px;
+}
+.leg-directions {
+  font-size: 12px;
+  padding: 5px 8px 12px 58px;
+}
+.day-directions a:hover,
+.leg-directions:hover {
+  text-decoration: underline;
+}
+@media (max-width: 480px) {
+  .leg-directions {
+    padding-block: 10px 14px;
+  }
+}
