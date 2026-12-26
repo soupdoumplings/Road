@@ -1,31 +1,70 @@
-# Road
+# Road | Kathmandu Valley sales routes
 
-Road is a single-page dashboard for a Monday sales route in the Kathmandu Valley. Open [`index.html`](index.html) in a browser. The local files include the interactive map, routing data, and Leaflet, so the dashboard works without an API key or a network connection. The external directions and source links require internet access.
+Road helps field teams choose suppliers to visit and plan a return trip around opening hours. Start with the saved Monday route to explore the data offline. Open LeadAtlas to build a new route from a CSV, use device GPS or report a blocked approach.
 
-## Monday plan
+| Task | Open | Network |
+|---|---|---|
+| Explore the Monday schedule and search 100 suppliers | [Dashboard](index.html) | Works offline with the repository files |
+| Plan a route, track a visit or export a schedule | [LeadAtlas](LeadAtlas.html) | Street maps and road times require internet |
+| Discover additional wholesalers | Dashboard → **Find wholesalers** or [CLI guide](osm/README.md) | Makes an OpenStreetMap Overpass request |
+| Share reports between local browser sessions | [Team relay](relay.py) | Loopback server and a shared temporary token |
 
-- **Depot** Herald College Kathmandu on Naxal Bhagawati Marga. The mapped campus location is at 27.71226, 85.33090.
-- **Schedule** Depart at 9:00 AM Nepal time, visit up to five businesses for 20 minutes each, and return by noon.
-- **Objective** Maximize product-match points, then minimize total road distance. Each matched category earns three points. Lead ID order breaks an exact distance tie. Weekly demand is unavailable.
-- **Result** Five stops, 21 product-match points, 14.45 km, and a return at approximately 11:29:46 AM. The schedule includes the wait for Brand and Box to open at 10:00 AM.
+## Run locally
 
-The route was selected with an exact search over the directional driving matrix. The search propagated arrival, waiting, and visit times against Monday business hours, counted both depot legs, and checked the noon deadline. OSRM directions returned the road geometry and turn instructions for the six selected legs. The directions output matches the corresponding matrix times and distances.
+Download and extract the repository or clone it. Keep the vendor and data files next to the dashboard. GitHub's source viewer displays HTML as text.
 
-## Data
+```sh
+git clone https://github.com/soupdoumplings/Road.git
+cd Road
+python -m http.server 8000 --bind 127.0.0.1
+```
 
-- [`data.csv`](data.csv) contains 105 public business records. The dashboard uses the 100 with a published location and weekly hours. Individual sources are in the CSV.
-- [`driving-matrix.csv`](driving-matrix.csv) contains 10,000 directional matrix entries for the 100 leads, in meters and seconds. The six selected route legs, including travel to and from the depot, are saved with their schedule and geometry in [`route-data.js`](route-data.js).
-- Driving estimates use static car routing and exclude live traffic. Published hours can change and may differ on holidays. Confirm hours and vehicle access before departure.
+Open [the dashboard](http://127.0.0.1:8000/) or [the live planner](http://127.0.0.1:8000/LeadAtlas.html). Use Python 3.10 or later. Opening index.html directly also works for the offline dashboard. No package installation or API key is needed for the public demonstration.
 
-## Sources
+## Choose the right route
 
-- [Herald College Kathmandu contact page](https://heraldcollege.edu.np/contact-us/) and [campus map location](https://mapcarta.com/N9450088723)
-- [FOSSGIS OpenStreetMap routing service](https://routing.openstreetmap.de/about.html)
-- Local road and river map from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the Open Database License
-- [Leaflet](https://leafletjs.com/), included with its [license](vendor/LEAFLET-LICENSE)
+| | Saved Monday dashboard | LeadAtlas demonstration |
+|---|---|---|
+| Start | Herald College Kathmandu | Public Kathmandu test coordinate |
+| Goal | Product matches, then distance | Demand or number of visits |
+| Schedule | 09:00–12:00, 20 minutes per visit | 09:00–13:00, 10 minutes per visit by default |
+| Example | 5 stops, 21 points, 14.45 km | 6 shops, 7.50 km in the recorded test |
+| Data | Published supplier records and static road estimates | Mapped shops, illustrative hours and demand, fresh OSRM requests |
 
-## Find additional wholesalers
+The two examples use different locations and assumptions. Comparing their distances does not measure an optimisation gain. Both estimate driving time without citywide live traffic.
 
-Open the **Kathmandu Valley wholesalers** panel below the lead directory and select **Find wholesalers**. This optional action sends a fixed search rectangle to the OpenStreetMap Overpass API. It requires internet access and sends no device location or customer data. Review each source link or download the results as a separate CSV. Coverage is approximate and the candidates have no verified Monday schedule or driving matrix. The saved route and original directory stay unchanged.
+1. **Explore the saved plan.** Use route replay, switch to all leads and filter by product category. Search the directory to inspect a supplier, opening hours and sources.
+2. **Build a route.** Select **Open live planner**. Try the six-shop example or choose [data.csv](data.csv). Click a depot on the map, set the day and shift, then select **Optimise route**. Review the road server before approving transmission.
+3. **Check access.** Inspect orange road offsets, shop entrances and narrow galis. A road match does not guarantee parking or vehicle clearance. The strict offset setting can omit distant matches.
+4. **Test feedback.** Add a temporary delay or mark a shop blocked. Check the revised order and number of shops before exporting. Clearing the report triggers another calculation.
+5. **Discover candidates.** Download the dashboard's wholesaler CSV and verify each entrance, demand and hours. Fill the missing fields before importing. Discovery never edits the saved plan.
 
-See the [OSM guide](osm/README.md) for the command-line alternative. Run `node --test osm/wholesalers.test.js` for offline checks.
+## Data and operating limits
+
+- The [supplier file](data.csv) has 105 records. The fixed dashboard has 100 with coordinates and weekly hours. The planner maps 103 records with coordinates and checks the selected day's hours separately. Missing demand switches the supplier layout to visit-count mode.
+- The [driving matrix](driving-matrix.csv) contains all 10,000 directed supplier pairs. The [saved itinerary](route-data.js) includes both depot legs. The complete depot-to-supplier matrix and original exact-search script are absent, so the supplied checks establish schedule consistency, not global optimality.
+- LeadAtlas limits the public demonstration endpoint to 20 stops. In supplier mode it shortlists up to 12 nearby eligible shops. Use a trusted OSRM service for larger runs.
+- CSV parsing runs in the browser. The map requests tiles for the visible area. Road planning sends coordinates to the selected server. GPS requires permission and a secure context such as localhost or HTTPS. Avoid sending private customer or employee locations to demo services.
+- The optional team relay stores reports temporarily in memory. Use one team and one dataset per instance. It has no individual accounts or persistent audit log. See [the operating guide](docs/planner.md) before a pilot.
+
+## Documentation
+
+- [Monday dashboard, data sources and attribution](docs/dashboard.md)
+- [Planner guide, CSV fields, GPS, relay, traffic feed and algorithm](docs/planner.md)
+- [OpenStreetMap importer and data validation](osm/README.md)
+- [Testing, architecture and troubleshooting](docs/maintenance.md)
+- [Pilot ideas, datasets and demo outline](docs/pilot.md)
+
+## Verify a checkout
+
+Run from the repository root with Node.js 22+ and Python 3.10+. The checks use built-in modules and work offline.
+
+```sh
+node test.js
+node --test osm/wholesalers.test.js
+python verify_data.py
+```
+
+Before merging changes, use a feature branch, run the checks and review the relevant browser flows. Keep private CSVs, GPS traces, credentials and generated exports out of Git.
+
+Map and shop data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. See the [Leaflet licence](vendor/LEAFLET-LICENSE) and individual supplier sources before redistributing data.
