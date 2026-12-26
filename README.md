@@ -23,3 +23,9 @@ The route was selected with an exact search over the directional driving matrix.
 - [FOSSGIS OpenStreetMap routing service](https://routing.openstreetmap.de/about.html)
 - Local road and river map from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the Open Database License
 - [Leaflet](https://leafletjs.com/), included with its [license](vendor/LEAFLET-LICENSE)
+
+## Find additional wholesalers
+
+Open the **Kathmandu Valley wholesalers** panel below the lead directory and select **Find wholesalers**. This optional action sends a fixed search rectangle to the OpenStreetMap Overpass API. It requires internet access and sends no device location or customer data. Review each source link or download the results as a separate CSV. Coverage is approximate and the candidates have no verified Monday schedule or driving matrix. The saved route and original directory stay unchanged.
+
+See the [OSM guide](osm/README.md) for the command-line alternative. Run `node --test osm/wholesalers.test.js` for offline checks.

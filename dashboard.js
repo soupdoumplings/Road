@@ -339,3 +339,34 @@ updateDirectory();
 writeLegend();
 select(stops[0].lead_id,false);
 requestAnimationFrame(animatePath);
+
+// Keep unverified OSM candidates separate from the precomputed Monday matrix.
+$('osm-load').addEventListener('click', async function () {
+  this.disabled = true;
+  displayStat('osm-status', 'Looking up wholesalers on OpenStreetMap…');
+  try {
+    const rows = await window.RoadOSM.getWholesalers();
+    if (!rows.length) {
+      displayStat('osm-status', 'No named wholesalers found in the search area.');
+      return;
+    }
+    $('osm-rows').innerHTML = rows.map(row =>
+      '<tr><td><span class="business-name">'+clean(row.name)+'</span></td>'+
+      '<td>'+clean(row.locality || row.street || 'Unlisted')+'</td>'+
+      '<td>'+clean(row.osm_hours || 'Unlisted')+'</td><td>'+clean(row.pin_type)+'</td>'+
+      '<td><a class="table-open" href="'+clean(row.source_url)+'" target="_blank" rel="noopener">OSM '+icon('arrow')+'</a></td></tr>'
+    ).join('');
+    $('osm-results').hidden = false;
+    displayStat('osm-status', rows.length+' candidates outside the Monday plan. Verify hours and entrances before visiting.');
+    const link = document.createElement('a');
+    link.className = 'secondary-button';
+    link.download = 'kathmandu-wholesalers.csv';
+    link.href = URL.createObjectURL(new Blob([window.RoadOSM.csv(rows)], {type:'text/csv;charset=utf-8'}));
+    link.textContent = 'Download wholesalers';
+    this.replaceWith(link);
+  } catch (error) {
+    displayStat('osm-status', 'Could not load OpenStreetMap data. Check your connection or retry later.');
+  } finally {
+    this.disabled = false;
+  }
+});

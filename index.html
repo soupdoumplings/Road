@@ -12,6 +12,7 @@
   <script src="vendor/leaflet.js" defer></script>
   <script src="map-data.js" defer></script>
   <script src="route-data.js" defer></script>
+  <script src="osm/wholesalers.js" defer></script>
   <script src="dashboard.js" defer></script>
 </head>
 <body>
@@ -116,6 +117,18 @@
       </div>
       <div class="table-wrap">
         <table><thead><tr><th scope="col">Business</th><th scope="col">Industry</th><th scope="col">Municipality</th><th scope="col">Monday hours</th><th scope="col">Map</th></tr></thead><tbody id="lead-rows"></tbody></table>
+      </div>
+    </section>
+    <section class="panel directory-panel" aria-labelledby="osm-title">
+      <div class="panel-head directory-head">
+        <div><h2 id="osm-title">Kathmandu Valley wholesalers</h2>
+          <p id="osm-status" role="status">Search OpenStreetMap for additional leads. The Monday route stays unchanged.</p>
+        </div>
+        <button type="button" class="secondary-button" id="osm-load">Find wholesalers</button>
+      </div>
+      <div class="table-wrap" id="osm-results" hidden>
+        <table><thead><tr><th scope="col">Business</th><th scope="col">Locality</th><th scope="col">Listed hours</th><th scope="col">Pin type</th><th scope="col">Source</th></tr></thead>
+        <tbody id="osm-rows"></tbody></table>
       </div>
     </section>
     <footer class="footer">
