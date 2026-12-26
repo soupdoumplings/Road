@@ -38,4 +38,11 @@ for(let seed=1;seed<=30;seed++){
   assert.equal(demand,best.d)
  }
 }
+const cappedPoints = [{},{},...Array.from({length: 6}, () => loc(1, 0, 180))]
+const cappedCosts = cappedPoints.map((_, i) => cappedPoints.map((_, j) => i === j ? 0 : 1))
+assert.equal(solve(cappedPoints, cappedCosts, 0, 180, 20, true, 'n').best.path.length, 6)
+const capped = solve(cappedPoints, cappedCosts, 0, 180, 20, true, 'n', 5)
+assert.equal(capped.best.path.length, 5)
+assert.equal(capped.base.path.length, 5)
+assert.equal(capped.best.at, 106)
 console.log('Passed scheduling edge cases, 60 scenario checks and browser solver parity.')
