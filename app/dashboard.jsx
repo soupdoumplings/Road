@@ -1,5 +1,5 @@
 "use client";
-import { exportWeek } from "../algorithms/export.mjs";
+import { exportWeek } from "../lib/export.mjs";
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Script from "next/script";
@@ -16,20 +16,39 @@ import {
   Play,
   RefreshCw,
 } from "lucide-react";
-import { filterBusinesses, kind, time } from "../algorithms/filters.mjs";
+import { filterBusinesses, kind, time } from "../lib/filters.mjs";
 const ValleyMap = dynamic(() => import("./valley-map"), {
   ssr: false,
   loading: () => <p>Loading map…</p>,
 });
 const views = [
-  ["Businesses", Store],
+  ["All leads", Store],
   ["7-day routes", CalendarDays],
   ["OSM search", Compass],
 ];
 export default function Dashboard({ directory, routes, initialMode }) {
   const [mode, setMode] = useState(initialMode);
+  const [allPins, showAll] = useState(true);
   const [day, setDay] = useState(0);
   const plan = routes[day];
+  const assignment = useMemo(
+    () =>
+      new Map(
+        routes.flatMap((p) =>
+          p.schedule
+            .slice(0, -1)
+            .map((s, i) => [s.lead_id, p.label + " · Stop " + (i + 1)]),
+        ),
+      ),
+    [routes],
+  );
+  const leadStatus = (r) =>
+    assignment.get(r.lead_id) ||
+    (r.precision !== "CSV pin"
+      ? "Missing original coordinates"
+      : !r.weekly_hours_local
+        ? "Hours missing"
+        : "Eligible · outside this week’s 35 visits");
   function saveWeek() {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(
@@ -170,6 +189,19 @@ export default function Dashboard({ directory, routes, initialMode }) {
           )}
           {routing && (
             <div className="actions">
+              <button
+                className="toggle-leads"
+                aria-pressed={allPins}
+                onClick={() => {
+                  select(null);
+                  play(0);
+                  showAll(!allPins);
+                }}
+              >
+                {allPins
+                  ? "Route only"
+                  : "Show all " + directory.length + " leads"}
+              </button>
               <button onClick={saveWeek}>
                 <Download size={16} />
                 Week CSV
@@ -268,7 +300,9 @@ export default function Dashboard({ directory, routes, initialMode }) {
             )}
             <div className="count" aria-live="polite">
               {routing
-                ? "5 visits · Return to Herald College"
+                ? allPins
+                  ? "5 scheduled · " + directory.length + " leads on map"
+                  : "5 visits · Office round trip"
                 : rows.length +
                   " of " +
                   (live ? osm : directory).length +
@@ -286,6 +320,18 @@ export default function Dashboard({ directory, routes, initialMode }) {
                     : "No matches. Try clearing your filters."}
                 </p>
               )}
+              {routing && (
+                <button
+                  className="office-row"
+                  onClick={() => select(rows.at(-1))}
+                >
+                  <span className="number office">H</span>
+                  <span>
+                    <b>Herald College Kathmandu</b>
+                    <em>Office · Depart {time(plan.departure)}</em>
+                  </span>
+                </button>
+              )}
               {rows.map((r, i) => (
                 <div
                   key={r.lead_id}
@@ -296,12 +342,14 @@ export default function Dashboard({ directory, routes, initialMode }) {
                     onClick={() => select(selected === r ? null : r)}
                   >
                     {routing ? (
-                      <span className="number">{i === 5 ? "D" : i + 1}</span>
+                      <span className={i === 5 ? "number office" : "number"}>
+                        {i === 5 ? "H" : i + 1}
+                      </span>
                     ) : (
                       <i className={kind(r)} />
                     )}
                     <span>
-                      <b>{r.name}</b>
+                      <b>{routing && i === 5 ? "Return to office" : r.name}</b>
                       <em>
                         {routing
                           ? time(r.start) +
@@ -309,7 +357,7 @@ export default function Dashboard({ directory, routes, initialMode }) {
                             (r.wait
                               ? "Wait " + Math.round(r.wait / 60) + " min"
                               : i === 5
-                                ? "Return"
+                                ? "Herald College"
                                 : "Leave " + time(r.finish))
                           : [
                               r.locality,
@@ -368,6 +416,12 @@ export default function Dashboard({ directory, routes, initialMode }) {
                       ) : (
                         <>
                           <p>
+                            {!live && (
+                              <strong>
+                                {leadStatus(r)}
+                                <br />
+                              </strong>
+                            )}
                             {r.lead_id} · {r.business_label || "OSM wholesale"}
                           </p>
                           <p>{r.weekly_hours_local || "Hours unavailable"}</p>
@@ -412,6 +466,9 @@ export default function Dashboard({ directory, routes, initialMode }) {
           </aside>
           <section className="mapbox" aria-label="Interactive business map">
             <ValleyMap
+              directory={directory}
+              allPins={allPins}
+              assignment={assignment}
               rows={rows}
               plan={plan}
               routing={routing}
@@ -426,10 +483,20 @@ export default function Dashboard({ directory, routes, initialMode }) {
             />
             <div className="legend">
               {(routing
-                ? [["stop", "Driving route"]]
+                ? [
+                    ["route-dot", "Scheduled visit"],
+                    ["office-dot", "Herald College office"],
+                    ...(allPins
+                      ? [
+                          ["unknown", "Other leads"],
+                          ["area", "Approximate"],
+                        ]
+                      : []),
+                  ]
                 : live
                   ? [["unknown", "OpenStreetMap candidates"]]
                   : [
+                      ["office-dot", "Office"],
                       ["packaging", "Packaging"],
                       ["cleaning", "Cleaning"],
                       ["both", "Both"],

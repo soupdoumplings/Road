@@ -405,3 +405,49 @@ i {
     font-size: 10px;
   }
 }
+.office-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 12px 16px;
+  width: 100%;
+  background: #f2f7fc;
+  border-bottom: 1px solid var(--line);
+}
+.office-row:hover {
+  background: #e5eefb;
+}
+.pin.office,
+.number.office,
+.office-dot {
+  background: #193f82;
+  color: white;
+  border-radius: 7px;
+}
+.route-dot {
+  background: #11694e;
+}
+.pin.other {
+  opacity: 0.85;
+}
+.toggle-leads {
+  border: 1px solid #bdd5cb;
+  border-radius: 9px;
+  padding: 9px 12px;
+}
+.actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 1050px) {
+  .intro {
+    flex-wrap: wrap;
+  }
+  .actions {
+    gap: 5px;
+  }
+  .actions button {
+    font-size: 12px;
+    padding: 8px;
+  }
+}

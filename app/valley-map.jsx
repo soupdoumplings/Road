@@ -1,9 +1,12 @@
 "use client";
 import L from "leaflet";
 import { useEffect, useRef } from "react";
-import { coords, kind } from "../algorithms/filters.mjs";
+import { coords, kind } from "../lib/filters.mjs";
 
 export default function ValleyMap({
+  directory,
+  allPins,
+  assignment,
   rows,
   plan,
   routing,
@@ -89,22 +92,67 @@ export default function ValleyMap({
         weight: 5,
         interactive: false,
       }).addTo(layer);
+    const office = plan.depot;
+    const context =
+      routing && allPins
+        ? directory.filter((r) => !rows.some((s) => s.lead_id === r.lead_id))
+        : [];
+    for (const lead of context) {
+      const el = document.createElement("div");
+      el.textContent = [
+        lead.name,
+        lead.locality,
+        lead.precision === "Area only"
+          ? "Approximate area only"
+          : assignment.get(lead.lead_id) || "Outside this week's schedule",
+      ].join(" · ");
+      L.marker(coords(lead), {
+        icon: L.divIcon({
+          className:
+            "pin other " + (kind(lead) === "area" ? "area" : "unknown"),
+          html: "",
+          iconSize: [12, 12],
+        }),
+        title: lead.name,
+        alt: lead.name,
+        zIndexOffset: -500,
+      })
+        .bindPopup(el)
+        .addTo(layer);
+    }
+    if (!routing) {
+      L.marker(coords(office), {
+        icon: L.divIcon({
+          className: "pin stop office",
+          html: "H",
+          iconSize: [30, 30],
+        }),
+        title: office.name,
+        zIndexOffset: 500,
+      })
+        .bindPopup("Herald College Kathmandu · Sales office")
+        .addTo(layer);
+    }
     rows.forEach((row, i) => {
-      const label = routing ? (i === 5 ? "D" : i + 1) : "";
+      const label = routing ? (i === 5 ? "H" : i + 1) : "";
       const icon = L.divIcon({
-        className: "pin " + (routing ? "stop" : kind(row)),
+        className:
+          "pin " + (routing ? (i === 5 ? "stop office" : "stop") : kind(row)),
         html: String(label),
         iconSize: routing ? [30, 30] : [15, 15],
       });
       const marker = L.marker(coords(row), {
         icon,
+        zIndexOffset: routing ? 500 : 0,
         title: row.name,
         alt: row.name,
         riseOnHover: true,
       }).addTo(layer);
       const content = document.createElement("div");
       content.textContent = [
-        row.name,
+        routing && i === 5
+          ? "Herald College Kathmandu · Office · Start and return"
+          : row.name,
         row.locality,
         row.precision === "Area only" ? "Approximate area only" : row.precision,
       ]
@@ -115,10 +163,59 @@ export default function ValleyMap({
         .on("click", () => pick.current(row));
       pins.current.set(row, marker);
     });
+    // Offset overlapping badges in screen pixels. Marker coordinates stay fixed.
+    const leaders = L.layerGroup().addTo(layer);
+    function separateLabels() {
+      if (!routing) return;
+      leaders.clearLayers();
+      const occupied = [];
+      for (const row of [...rows].reverse()) {
+        const marker = pins.current.get(row);
+        const origin = m.latLngToLayerPoint(marker.getLatLng());
+        let target = origin;
+        const free = (p) =>
+          occupied.every((other) => other.distanceTo(p) >= 35);
+        if (!free(origin)) {
+          outer: for (const radius of [40, 58, 80, 110]) {
+            for (let j = 0; j < 16; j++) {
+              const angle = (j * Math.PI) / 8;
+              const candidate = origin.add(
+                L.point(
+                  Math.cos(angle) * radius,
+                  Math.sin(angle) * radius,
+                ).round(),
+              );
+              if (free(candidate)) {
+                target = candidate;
+                break outer;
+              }
+            }
+          }
+          L.polyline([marker.getLatLng(), m.layerPointToLatLng(target)], {
+            weight: 2,
+            color: "#17483e",
+            interactive: false,
+          }).addTo(leaders);
+          L.circleMarker(marker.getLatLng(), {
+            radius: 3,
+            color: "#fff",
+            weight: 1,
+            fillColor: "#17483e",
+            fillOpacity: 1,
+            interactive: false,
+          }).addTo(leaders);
+        }
+        const offset = target.subtract(origin);
+        const element = marker.getElement();
+        element.style.marginLeft = offset.x - 15 + "px";
+        element.style.marginTop = offset.y - 15 + "px";
+        occupied.push(target);
+      }
+    }
     const fit = () =>
       m.fitBounds(
         routing
-          ? plan.geometry
+          ? [...plan.geometry, ...context.map(coords)]
           : (rows.length ? rows : plan.schedule).map(coords),
         { padding: [35, 35], maxZoom: 15, animate: false },
       );
@@ -134,12 +231,15 @@ export default function ValleyMap({
     m.on("resize", fit);
     reset.addTo(m);
     fit();
+    separateLabels();
+    m.on("zoomend", separateLabels);
     return () => {
+      m.off("zoomend", separateLabels);
       m.off("resize", fit);
       reset.remove();
       layer.remove();
     };
-  }, [rows, routing, plan]);
+  }, [rows, routing, plan, directory, allPins, assignment]);
   useEffect(() => {
     const m = map.current;
     if (selected) {

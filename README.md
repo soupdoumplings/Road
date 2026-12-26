@@ -13,17 +13,22 @@ For a production run, stop the development server, run `pnpm build`, then `pnpm 
 | --- | --- |
 | app/ | Next.js App Router pages, React controls and interactive Leaflet map |
 | datasets/ | Original 105-row CSV and separately sourced location notes |
-| algorithms/ | Directory loader, search filters, scheduling algorithm and data tests |
+| algorithms/ | [HeraldRoutes.ipynb](algorithms/HeraldRoutes.ipynb) calculates the seven office round trips in Python |
+| lib/ | Dashboard file loading, calendar dates, filters, exports and tests |
 | osm/ | Shared OpenStreetMap wholesale lookup and export |
 | scripts/ | Copies the required offline map, source CSV and legacy planner assets into public/ |
 
-**Businesses** shows all 105 records. The download preserves the uploaded CSV. There are 103 supplied coordinate pairs. [Prathana Traders](https://www.prathanatraders.online/) embeds a map at 27.695, 85.334. [A to Z Center](https://www.atozcentre.com/) lists Thamel. The orange marker uses [Thamel Chowk](https://mapcarta.com/N5599095623) as an area reference only. Verify both entrances before scheduling. The offline streets cover central Kathmandu. Enable Street tiles for wider online coverage.
+**All leads** shows all 105 records. The download preserves the uploaded CSV. There are 103 supplied coordinate pairs. [Prathana Traders](https://www.prathanatraders.online/) embeds a map at 27.695, 85.334. [A to Z Center](https://www.atozcentre.com/) lists Thamel. The orange marker uses [Thamel Chowk](https://mapcarta.com/N5599095623) as an area reference only. Verify both entrances before scheduling. The offline streets cover central Kathmandu. Enable Street tiles for wider online coverage.
 
 **7-day routes** opens at [the weekly dashboard](http://127.0.0.1:3015/?view=week). On each page load, dates begin with the next 09:00 departure in Nepal. The routes repeat by weekday. Week CSV includes stop times, waiting, both depot legs and map links. Check holiday openings, entrance access and traffic before dispatch.
 
-The schedule reserves the original Monday route. It then assigns the remaining weekdays in order of increasing availability, without repeated businesses. Each eligible remaining site has one matched product category. The search minimizes each day's road distance among five-visit schedules with 20-minute service, listed hours and a ten-minute planning buffer before noon. This heuristic can miss the shortest total week. Only the 100 CSV businesses with coordinates and weekly hours are considered. OSM search results and supplemental pins are excluded.
+The blue H marks the office at Herald College Kathmandu. Five numbered visits and the office return appear in each itinerary. All 105 leads are shown by default. Use **Route only** to zoom into the selected trip. The original dataset contains 100 records with both coordinates and published hours. There are 35 non-repeating visits, and the other 70 leads stay visible.
 
-The dashboard uses the existing directional driving matrix, saved Monday itinerary and six new [OSRM car routes](https://routing.openstreetmap.de/about.html) with static durations and directions. Road data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The saved routes are independent of the search filters and do not update automatically when inputs change. To regenerate using the same leads and road matrix, run `node scripts/fetch-depot.mjs` and `node scripts/build-week.mjs`, then test and rebuild. These scripts send public business and depot coordinates to the routing service. Update the underlying matrix and Monday snapshot first if changing the location set.
+### Rebuild the routes
+
+Open [HeraldRoutes.ipynb](algorithms/HeraldRoutes.ipynb) in Jupyter with Python 3.10+ and run all cells from the repository root or algorithms folder. Alternatively run `python scripts/run_notebook.py` from the root using standard Python. The notebook scores leads, selects service duration, parses weekday hours, searches directed road costs and reconstructs each schedule from the departure to the final return. It plans Monday first, then the other days in increasing order of available leads. Each day maximizes points then minimizes distance for the remaining sites. This does not guarantee the shortest week. The Next.js page reads the resulting datasets/week-routes.json on reload.
+
+Offline inputs include driving-matrix.csv, datasets/depot-legs.json and datasets/road-cache.json. To refresh the office links and directions, set ONLINE to True in the notebook. This sends public business and office coordinates to [OSRM](https://routing.openstreetmap.de/about.html). Road data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Rebuild the business matrix separately if changing locations. The standalone LeadAtlas GPS planner and its solver.js compatibility tests remain separate from the notebook.
 
 **OSM search** retrieves additional candidates on demand. The snapshot and original standalone files remain available for compatibility. **Live planner** opens the existing planner. Shared incident reports require the separate relay described below.
 

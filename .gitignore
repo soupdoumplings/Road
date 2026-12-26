@@ -14,3 +14,7 @@ node_modules/
 .next/
 public/
 !datasets/kathmandu_distributor_labels.csv
+
+.venv/
+.ipynb_checkpoints/
+__pycache__/

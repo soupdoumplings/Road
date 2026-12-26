@@ -1,5 +1,5 @@
-import { loadDirectory } from "../algorithms/directory.mjs";
-import { nextRoutes } from "../algorithms/calendar.mjs";
+import { loadDirectory } from "../lib/directory.mjs";
+import { nextRoutes } from "../lib/calendar.mjs";
 import Dashboard from "./dashboard";
 export const dynamic = "force-dynamic";
 export default async function Page({ searchParams }) {
