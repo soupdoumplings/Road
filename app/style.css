@@ -358,3 +358,50 @@ i {
     gap: 7px;
   }
 }
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.days button {
+  flex-direction: column;
+  gap: 4px;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding: 10px 4px;
+}
+.days small {
+  letter-spacing: 0;
+  color: var(--muted);
+  font-weight: 500;
+}
+.days button[aria-pressed="true"] {
+  color: white;
+  background: var(--green);
+}
+.days button[aria-pressed="true"] small {
+  color: #d2f4de;
+}
+.days button:hover {
+  border-color: var(--green);
+}
+@media (min-width: 851px) {
+  .workspace.week {
+    height: max(525px, calc(100dvh - 327px));
+  }
+}
+@media (max-width: 850px) {
+  .days {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  .days button {
+    font-size: 11px;
+    padding: 6px 0;
+  }
+  .days small {
+    font-size: 10px;
+  }
+}

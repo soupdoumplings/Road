@@ -1,4 +1,5 @@
 "use client";
+import { exportWeek } from "../algorithms/export.mjs";
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Script from "next/script";
@@ -22,11 +23,22 @@ const ValleyMap = dynamic(() => import("./valley-map"), {
 });
 const views = [
   ["Businesses", Store],
-  ["Monday route", CalendarDays],
+  ["7-day routes", CalendarDays],
   ["OSM search", Compass],
 ];
-export default function Dashboard({ directory, plan }) {
-  const [mode, setMode] = useState(0);
+export default function Dashboard({ directory, routes, initialMode }) {
+  const [mode, setMode] = useState(initialMode);
+  const [day, setDay] = useState(0);
+  const plan = routes[day];
+  function saveWeek() {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(
+      new Blob([exportWeek(routes)], { type: "text/csv;charset=utf-8" }),
+    );
+    link.download = "Road-" + routes[0].date + ".csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+  }
   const [q, search] = useState("");
   const [district, area] = useState("");
   const [product, category] = useState("");
@@ -34,11 +46,11 @@ export default function Dashboard({ directory, plan }) {
   const [osm, setOsm] = useState([]);
   const [status, message] = useState("");
   const [replay, play] = useState(0);
-  const monday = mode === 1;
+  const routing = mode === 1;
   const live = mode === 2;
   const rows = useMemo(
     () =>
-      monday
+      routing
         ? plan.schedule
         : filterBusinesses(live ? osm : directory, q, district, product),
     [mode, osm, q, district, product, directory, plan],
@@ -113,15 +125,15 @@ export default function Dashboard({ directory, plan }) {
               <MapPin size={14} /> KATHMANDU VALLEY
             </small>
             <h1>
-              {monday
-                ? "Monday itinerary"
+              {routing
+                ? plan.label + " · Morning route"
                 : live
                   ? "Wholesale discovery"
                   : "Business map"}
             </h1>
             <p>
-              {monday
-                ? "Saved route from Herald College · 9:00 AM departure · 20 min per stop"
+              {routing
+                ? "Herald College · 9:00 AM Nepal time · 20 min per stop · Confirm holiday hours and traffic"
                 : live
                   ? "Search OpenStreetMap for wholesalers. These results stay separate from your CSV."
                   : directory.length +
@@ -156,22 +168,46 @@ export default function Dashboard({ directory, plan }) {
               </button>
             </div>
           )}
-          {monday && (
-            <button
-              className="primary"
-              onClick={() => {
-                select(null);
-                play((x) => x + 1);
-              }}
-            >
-              <Play size={16} />
-              Replay route
-            </button>
+          {routing && (
+            <div className="actions">
+              <button onClick={saveWeek}>
+                <Download size={16} />
+                Week CSV
+              </button>
+              <button
+                className="primary"
+                onClick={() => {
+                  select(null);
+                  play((x) => x + 1);
+                }}
+              >
+                <Play size={16} />
+                Replay route
+              </button>
+            </div>
           )}
         </section>
-        <div className="workspace">
+        {routing && (
+          <div className="days" aria-label="Seven upcoming mornings">
+            {routes.map((route, i) => (
+              <button
+                key={route.date}
+                aria-pressed={i === day}
+                onClick={() => {
+                  select(null);
+                  play(0);
+                  setDay(i);
+                }}
+              >
+                <span>{route.label}</span>
+                <small>{(route.total_meters / 1000).toFixed(2)} km</small>
+              </button>
+            ))}
+          </div>
+        )}
+        <div className={routing ? "workspace week" : "workspace"}>
           <aside>
-            {monday ? (
+            {routing ? (
               <div className="stats">
                 {[
                   ["Distance", (plan.total_meters / 1000).toFixed(2) + " km"],
@@ -231,8 +267,8 @@ export default function Dashboard({ directory, plan }) {
               </div>
             )}
             <div className="count" aria-live="polite">
-              {monday
-                ? "5 visits · Return to depot"
+              {routing
+                ? "5 visits · Return to Herald College"
                 : rows.length +
                   " of " +
                   (live ? osm : directory).length +
@@ -259,7 +295,7 @@ export default function Dashboard({ directory, plan }) {
                     className="record"
                     onClick={() => select(selected === r ? null : r)}
                   >
-                    {monday ? (
+                    {routing ? (
                       <span className="number">{i === 5 ? "D" : i + 1}</span>
                     ) : (
                       <i className={kind(r)} />
@@ -267,7 +303,7 @@ export default function Dashboard({ directory, plan }) {
                     <span>
                       <b>{r.name}</b>
                       <em>
-                        {monday
+                        {routing
                           ? time(r.start) +
                             " · " +
                             (r.wait
@@ -294,12 +330,27 @@ export default function Dashboard({ directory, plan }) {
                   </button>
                   {selected === r && (
                     <div className="info">
-                      {monday ? (
+                      {routing ? (
                         <>
                           <p>
                             Arrive {time(r.arrive)} ·{" "}
                             {(r.drive_meters / 1000).toFixed(2)} km
                           </p>
+                          {i < 5 && (
+                            <p>
+                              Visit {time(r.start)} – {time(r.finish)} · Open{" "}
+                              {time(r.opening)} –{" "}
+                              {r.closing >= 86340
+                                ? "midnight"
+                                : time(r.closing)}
+                            </p>
+                          )}
+                          {r.offset > 15 && (
+                            <p>
+                              Road point is {r.offset} m from the business pin.
+                              Check access.
+                            </p>
+                          )}
                           <details>
                             <summary>Driving directions</summary>
                             <ol>
@@ -363,7 +414,7 @@ export default function Dashboard({ directory, plan }) {
             <ValleyMap
               rows={rows}
               plan={plan}
-              monday={monday}
+              routing={routing}
               selected={selected}
               replay={replay}
               onPick={(r) => {
@@ -374,8 +425,8 @@ export default function Dashboard({ directory, plan }) {
               }}
             />
             <div className="legend">
-              {(monday
-                ? [["both", "Saved route"]]
+              {(routing
+                ? [["stop", "Driving route"]]
                 : live
                   ? [["unknown", "OpenStreetMap candidates"]]
                   : [

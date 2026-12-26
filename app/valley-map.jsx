@@ -6,7 +6,7 @@ import { coords, kind } from "../algorithms/filters.mjs";
 export default function ValleyMap({
   rows,
   plan,
-  monday,
+  routing,
   selected,
   onPick,
   replay,
@@ -83,18 +83,18 @@ export default function ValleyMap({
     const m = map.current,
       layer = L.layerGroup().addTo(m);
     pins.current = new Map();
-    if (monday)
+    if (routing)
       L.polyline(plan.geometry, {
         color: "#11694e",
         weight: 5,
         interactive: false,
       }).addTo(layer);
     rows.forEach((row, i) => {
-      const label = monday ? (i === 5 ? "D" : i + 1) : "";
+      const label = routing ? (i === 5 ? "D" : i + 1) : "";
       const icon = L.divIcon({
-        className: "pin " + (monday ? "stop" : kind(row)),
+        className: "pin " + (routing ? "stop" : kind(row)),
         html: String(label),
-        iconSize: monday ? [30, 30] : [15, 15],
+        iconSize: routing ? [30, 30] : [15, 15],
       });
       const marker = L.marker(coords(row), {
         icon,
@@ -117,7 +117,7 @@ export default function ValleyMap({
     });
     const fit = () =>
       m.fitBounds(
-        monday
+        routing
           ? plan.geometry
           : (rows.length ? rows : plan.schedule).map(coords),
         { padding: [35, 35], maxZoom: 15, animate: false },
@@ -139,7 +139,7 @@ export default function ValleyMap({
       reset.remove();
       layer.remove();
     };
-  }, [rows, monday, plan]);
+  }, [rows, routing, plan]);
   useEffect(() => {
     const m = map.current;
     if (selected) {
@@ -150,7 +150,7 @@ export default function ValleyMap({
     } else m.closePopup();
   }, [selected]);
   useEffect(() => {
-    if (!monday || !replay) return;
+    if (!routing || !replay) return;
     const m = map.current;
     m.fitBounds(plan.geometry, { padding: [36, 36], animate: false });
     const dot = L.circleMarker(plan.geometry[0], {
@@ -174,6 +174,6 @@ export default function ValleyMap({
       cancelAnimationFrame(frame);
       dot.remove();
     };
-  }, [replay, monday, plan]);
+  }, [replay, routing, plan]);
   return <div className="map" ref={host} />;
 }
