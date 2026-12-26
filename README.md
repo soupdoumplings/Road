@@ -2,14 +2,54 @@
 
 LeadAtlas helps a field salesperson choose which shops to visit, in which order, before closing time. This is a single-agent hackathon prototype. The team can run it from one HTML file and test the scheduling algorithm independently with Node.js.
 
-## Try it in five minutes
+## Try the Kathmandu shop loop
+
+Open [LeadAtlas.html](LeadAtlas.html) and click **Route 6 Kathmandu shops**. The app parses the same [demo CSV](kathmandu-demo.csv) you can download in the toolbar. It requests directed driving times, schedules the stops and draws the actual road geometry including the return. A service failure is reported instead of substituting a straight line.
+
+For your own geographic CSV, choose the file, allow map tiles, click the depot on the map and select **Optimise route**. Confirm the endpoint before sending coordinates. Keep private locations off public services. Local x/y files continue to use a grid.
+
+### Test run on 26 December 2026
+
+We queried OpenStreetMap for shop locations, then used the OSRM driving table and route services. Shop names and coordinates are mapped records. Demand, service duration and opening hours are illustrative. Confirm business status and entrances in person.
+
+| Order | Stop | Scheduled service, Nepal time |
+|---|---|---|
+| Start | 27.7121, 85.3140 | Depart 09:00 |
+| 1 | R.K. Store | 09:02–09:12 |
+| 2 | Krishna Bakery | 09:13–09:23 |
+| 3 | Tuladhar Store | 09:26–09:36 |
+| 4 | Chhetrapati Mart | 09:39–09:49 |
+| 5 | Weizen Bakery | 09:52–10:02 |
+| 6 | Ji Kirana Store | 10:04–10:14 |
+| Return | Original depot | 10:16 |
+
+Seven legs covering 7.503 km. OSRM estimated 844.9 seconds of driving. Rounding each leg up gives 16 travel minutes plus 60 minutes at shops. This excludes congestion, parking and any walk from the road. Results may change with map updates.
+
+### Gali checks
+
+- The test flagged a **74 m offset at Weizen Bakery**. Orange dashes measure the gap between the road match and shop pin. They do not describe a walkable path. Verify parking and access before promising an arrival time. Enable **Skip distant road matches** to exclude such stops. The default warning threshold is 25 m.
+- In road mode, add optional CSV columns **access** and **width_m** for verified approach information. Access values foot, foot_only, steps, pedestrian, closed, private or no exclude the stop. Approaches below the chosen minimum are excluded too. Enter the threshold appropriate for your vehicle plus clearance. These filters apply to shop approaches. They cannot certify every road along a route.
+- The bundled sample matches pairs of road node IDs to a limited OpenStreetMap snapshot. In this test 12 of 364 segments had a width or maximum width at most 4 m. 185 had no matched width. Missing data is unknown. This warning does not reroute around narrow intermediate streets. Use an appropriate vehicle profile and local checks. The demo uses driving, with no claim of motorcycle or van suitability.
+- Demo locations and the embedded road tag extract are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under ODbL 1.0. Source via Overpass on 26 December 2026. IDs in the demo CSV are OSM node IDs. No distributor records are bundled.
+
+### Live tracker
+
+**Start live GPS** asks for browser permission and road server approval when using road mode. The blue dot and accuracy circle update as the device moves. **Follow position** pans the map. The last 300 location samples stay in page memory. Mark a stop **Done** to replan from the current location. **Stop & clear GPS** ends the watch and clears the trail. A stop clears the local view only, not requests already sent to a provider.
+
+The tracker follows one device in the foreground. It has no remote dispatch feed or background tracking. Testing used simulated GPS movement and live road queries. Do a field check before dispatch. The bundled demo assumes 08:00–20:00 hours. Adjust the shift end when starting GPS after 13:00.
+
+### Supplier CSV compatibility
+
+The supplier layout from the Monday dashboard branch supports lead_id, name, latitude, longitude, opens_local, closes_local, weekly_hours_local and weekly_demand_cases. The importer mapped 103 of 105 rows in the tested file and omitted two missing pin pairs. Select a weekday or use GPS for today's Nepal time. Weekly intervals like Mo-Fr 09:00-17:00 determine availability. Missing or unsupported schedules stay out of the plan. Blank demand stays unknown and the objective is visit count. Public demo mode uses the nearest 12 eligible suppliers. For larger runs use a trusted routing server. Do not treat the shortlist as a global optimum.
+
+## Other ways to test
 
 1. Download [LeadAtlas.html](LeadAtlas.html) using GitHub's **Download raw file** button. Open the saved file in a modern browser. GitHub's source viewer displays the code.
-2. In **Kathmandu · Road test**, select **Test live route**. Change either coordinate or click the map to choose a destination. **Use my GPS as start** fills the first field after permission. Check both points before sending the request.
+2. Expand **Separate two-point road test** at the bottom and select **Test live route**. Change either coordinate or click the map to choose a destination. **Use my GPS as start** fills the first field after permission. Check both points before sending the request.
 3. In **Plan a sales route**, try the synthetic grid sample or select a CSV. Set the shift, speed, duration and return policy. Compare **Highest total demand** with **Most sites visited**. Export the selected schedule.
 4. For GPS on a laptop, serve the folder locally with `python -m http.server 8000 --bind 127.0.0.1` and open [the local planner](http://localhost:8000/LeadAtlas.html). Use HTTPS for a deployed phone test. GPS permission and connectivity are required for live features.
 
-The grid planner can run locally. The map uses Leaflet from unpkg and OpenStreetMap tiles. The initial route is a saved example. A fresh OSRM request happens only on **Test live route**. The two-point test is separate from the multi-stop planner.
+The grid planner can run locally. The map uses Leaflet from unpkg and OpenStreetMap tiles. The initial two-point route is a saved example. Select **Test live route** to refresh that example. The two-point test is separate from the multi-stop planner.
 
 ### Kathmandu test on 26 December 2026
 
@@ -65,9 +105,9 @@ flowchart TD
  J -->|GPS update or completed stop| D
 ```
 
-**Geographic mode.** Select direct estimates or configure an authorised [OSRM Table service](https://project-osrm.org/docs/v5.24.0/api/#table-service) with a Nepal road graph, browser CORS support and the appropriate server profile. Enter its base URL, excluding /table/v1. Confirm before sending coordinates. The server must support up to 80 input points per batch. A profile name alone cannot change the access rules baked into the graph. Unreachable pairs are excluded. Failure stops road planning instead of silently using direct distances.
+**Geographic mode.** Select direct estimates or configure an authorised [OSRM Table service](https://project-osrm.org/docs/v5.24.0/api/#table-service) with a Nepal road graph, browser CORS support and the appropriate server profile. Enter its base URL, excluding /table/v1. Confirm before sending coordinates. The server must support up to 80 input points per matrix batch and the selected route length. The public test endpoint is capped in the app at 20 shops. A profile name alone cannot change the access rules baked into the graph. Unreachable pairs are excluded. Failure stops road planning instead of silently using direct distances.
 
-**GPS mode.** The device replaces the departure point and shift start with its position and current Nepal time. The initial depot remains the return point. Fresh fixes trigger replanning at most once per minute. Mark a visit **Done** to remove it from subsequent plans. Completed visits are kept in memory only. Reloading the page or importing a file clears them. The multi-stop diagram connects stops in sequence and provides no turn-by-turn guidance.
+**GPS mode.** The device replaces the departure point and shift start with its position and current Nepal time. The initial depot remains the return point. Fresh fixes trigger replanning at most once per minute. Mark a visit **Done** to remove it from subsequent plans. Completed visits are kept in memory only. Reloading the page or importing a file clears them. The geographic road planner draws OSRM geometry. The direct estimate uses straight lines. Neither gives turn-by-turn navigation.
 
 ## Algorithm and rationale
 
