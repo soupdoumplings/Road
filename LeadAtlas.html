@@ -108,6 +108,8 @@ function parse(s){
  a.forEach((r,i)=>{try{
  assert(r.length===h.length,'Wrong column count.')
  let o=Object.fromEntries(h.map((k,j)=>[k,r[j]]))
+ if(!supplierMode&&o.source_url&&o.attribution&&(!o.opens||!o.closes||!o.demand))
+ throw Error('Verify the OSM candidate and enter demand, opens and closes before importing.')
  if(supplierMode){
  if(!o[X]||!o[Y]){missingPins++;return}
  o.opens='00:00';o.closes='23:59';o.demand=o.demand||'0'
@@ -223,7 +225,7 @@ async function plan(){
  assert(data.length,'Choose a CSV first.')
  let live=geo&&check('gps'),road=geo&&val('model')==='road'
  if(live&&(!fresh||Date.now()-fresh>90000)){msg('Waiting for a fresh GPS position…');return}
- let start=live?Math.floor(Date.now()/60000+345)%1440:time(val('start')),end=time(val('end')),s=num(val('service'))
+ let start=live?Math.ceil((Date.now()/60000+345)%1440):time(val('start')),end=time(val('end')),s=num(val('service'))
  assert(start<end&&Number.isInteger(s)&&s>0,'Set a later finish today and a positive whole visit duration.')
  let a=point(num(val('x')),num(val('y'))),back=check('back')
  let pool=data.filter(p=>!done.has(p.key))
@@ -238,7 +240,7 @@ async function plan(){
  let P=[a,live&&back?depot:a,...pool]
  msg('Calculating feasible visits…')
  let M=await matrix(P,road,rev);if(rev!==version)return
- P.slice(2).forEach(p=>p.reason='');if(road)restrict(P,M)
+ P.slice(2).forEach(p=>p.reason='');if(geo)restrict(P,M,road)
  if(geo)adjustTimes(P,M)
  let result=solve(P,M,start,end,s,back,val('goal'))
  if(geo){
@@ -388,12 +390,12 @@ async function requestRoad(uri,rev){
  assert(res.ok,'Road server returned '+res.status)
  let o=await res.json();assert(o.code==='Ok','No usable road response.');return o
 }
-function restrict(P,M){
+function restrict(P,M,road=true){
  for(let i=2;i<P.length;i++){
  let p=P[i];p.reason=''
  if(['private','no','closed','foot','foot_only','pedestrian','steps'].includes(p.access))p.reason='Restricted or walking only'
- else if(p.width&&p.width<+val('clearance'))p.reason='Approach below required width'
- else if(check('strict')&&(!(p.snap>=0)||p.snap>+val('gap')))p.reason='Road match too far or missing'
+ else if(road&&p.width&&p.width<+val('clearance'))p.reason='Approach below required width'
+ else if(road&&check('strict')&&(!(p.snap>=0)||p.snap>+val('gap')))p.reason='Road match too far or missing'
  if(p.reason)for(let j=0;j<P.length;j++)M[j][i]=Infinity
  }}
 async function roadLine(P,r,back,rev,M){
