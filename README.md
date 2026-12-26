@@ -2,9 +2,24 @@
 
 LeadAtlas helps a field salesperson choose which shops to visit, in which order, before closing time. This is a single-agent hackathon prototype. The team can run it from one HTML file and test the scheduling algorithm independently with Node.js.
 
+## Traffic feedback and shared reports
+
+Opening the app loads the six public Kathmandu shop pins on OpenStreetMap and calls the OSRM public demo for travel times and road geometry. No device location is requested on startup. The offline grid is available separately. The public endpoint is only for small demonstrations. Use a trusted private road service before tracking field staff or routing private customer data.
+
+- **GPS movement** checks 45–75 seconds of recent positions with accuracy within 30 m. It shows slow movement below 8 km/h and distinguishes a stationary reading below 1 km/h. Displacement is a fallback when no reliable speed series is available. Walking, parking and poor reception can look like congestion. No delay is assigned automatically from GPS.
+- **Local driver reports** last 30 minutes in page memory. Choose the affected shop and a 5, 10 or 20 minute delay, blocked approach or closed shop. Replanning adds minutes to incoming trips or omits the affected shop. This does not prohibit driving through the same road on another leg. Clear a report to remove its effect. Uploading a new file or resetting the demo clears reports and disconnects the feed.
+- **Team mode** is optional. Run `python relay.py` with Python 3.10+ in this folder. Open [the local app](http://127.0.0.1:8765) in two browser windows, expand **Share reports with your team** and enter the temporary console token in each. Share a report in one window. The other checks every ten seconds. Use the same site IDs. Anyone with the token can clear or overwrite a team report. Restarting the server clears all reports. The relay binds to loopback and only stores site IDs, issues and server timestamps. Use a private HTTPS deployment with individual accounts and access control before a field pilot. Never commit tokens.
+- **External traffic feed** is an alternative to team mode. A trusted HTTPS endpoint must support browser CORS and return the JSON below. Replace the example timestamp with the current UTC time. Use an integer delay from 1–180 or a blocked flag. The browser polls once per minute and drops records older than 15 minutes. It matches site, falling back to id. A block takes precedence over delays. The larger of simultaneous local and remote delays wins. Expired reports are checked every five seconds while the tab is active. Connection errors are visible and old reports expire normally.
+
+```json
+{"reports":[{"site":"5254376922","delay":10,"at":"2026-12-26T09:00:00Z"},{"site":"5418222979","blocked":true,"at":"2026-12-26T09:02:00Z"}]}
+```
+
+No citywide traffic provider is connected. OSRM times are base estimates. A live API request does not establish current congestion. The app labels missing reports as unknown. In a browser test, a simulated block at Chhetrapati Mart reduced six planned visits to five and changed the live OSRM loop from 7.50 to 6.50 km. The shorter trip serves fewer shops. No real incident was asserted.
+
 ## Try the Kathmandu shop loop
 
-Open [LeadAtlas.html](LeadAtlas.html) and click **Route 6 Kathmandu shops**. The app parses the same [demo CSV](kathmandu-demo.csv) you can download in the toolbar. It requests directed driving times, schedules the stops and draws the actual road geometry including the return. A service failure is reported instead of substituting a straight line.
+Open [LeadAtlas.html](LeadAtlas.html) for the default six-shop route. Click **Reload Kathmandu route** to reset it. The app parses the same [demo CSV](kathmandu-demo.csv) you can download in the toolbar. It requests directed driving times, schedules the stops and draws the actual road geometry including the return. A service failure is reported instead of substituting a straight line.
 
 For your own geographic CSV, choose the file, allow map tiles, click the depot on the map and select **Optimise route**. Confirm the endpoint before sending coordinates. Keep private locations off public services. Local x/y files continue to use a grid.
 
@@ -36,7 +51,7 @@ Seven legs covering 7.503 km. OSRM estimated 844.9 seconds of driving. Rounding 
 
 **Start live GPS** asks for browser permission and road server approval when using road mode. The blue dot and accuracy circle update as the device moves. **Follow position** pans the map. The last 300 location samples stay in page memory. Mark a stop **Done** to replan from the current location. **Stop & clear GPS** ends the watch and clears the trail. A stop clears the local view only, not requests already sent to a provider.
 
-The tracker follows one device in the foreground. It has no remote dispatch feed or background tracking. Testing used simulated GPS movement and live road queries. Do a field check before dispatch. The bundled demo assumes 08:00–20:00 hours. Adjust the shift end when starting GPS after 13:00.
+The tracker follows one device in the foreground. It does not publish GPS positions to team members or track in the background. Testing used simulated GPS movement and live road queries. Do a field check before dispatch. The bundled demo assumes 08:00–20:00 hours. Adjust the shift end when starting GPS after 13:00.
 
 ### Supplier CSV compatibility
 
